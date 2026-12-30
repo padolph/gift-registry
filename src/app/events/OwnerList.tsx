@@ -1,6 +1,6 @@
 'use client';
 
-import { startTransition, useOptimistic, useRef, useState } from 'react';
+import { startTransition, useEffect, useOptimistic, useRef, useState } from 'react';
 import { buttonStyles } from '@/components/buttonStyles';
 import { ErrorNote } from '@/components/ErrorNote';
 import { Icon } from '@/components/Icon';
@@ -24,6 +24,8 @@ export function OwnerList({ eventId, items: savedItems }: OwnerListProps) {
   const [announcement, setAnnouncement] = useState('');
   const [moveError, setMoveError] = useState<string | null>(null);
   const container = useRef<HTMLDivElement>(null);
+  /** Which button gets the keyboard focus when the form closes. */
+  const returnTo = useRef<string | null>(null);
 
   function move(from: number, to: number) {
     const next = [...items];
@@ -46,13 +48,23 @@ export function OwnerList({ eventId, items: savedItems }: OwnerListProps) {
 
   /** Closes the form and puts the keyboard back where it was. */
   function closeForm() {
-    const opener = editing === NEW_ITEM ? 'add' : `edit-${editing}`;
+    returnTo.current = editing === NEW_ITEM ? 'add' : `edit-${editing}`;
     setEditing(null);
-    requestAnimationFrame(() => {
-      const buttons = [...(container.current?.querySelectorAll<HTMLButtonElement>('button[data-opens]') ?? [])];
-      (buttons.find(({ dataset }) => dataset.opens === opener) ?? buttons[0])?.focus();
-    });
   }
+
+  /** A removed item can still be showing for a moment, so don't go back to it. */
+  function closeRemoved() {
+    returnTo.current = 'add';
+    setEditing(null);
+  }
+
+  // The button only exists again once the form has closed, however long that takes.
+  useEffect(() => {
+    if (editing !== null || returnTo.current === null) return;
+    const buttons = [...(container.current?.querySelectorAll<HTMLButtonElement>('button[data-opens]') ?? [])];
+    (buttons.find(({ dataset }) => dataset.opens === returnTo.current) ?? buttons[0])?.focus();
+    returnTo.current = null;
+  }, [editing]);
 
   return (
     <div ref={container}>
@@ -85,6 +97,7 @@ export function OwnerList({ eventId, items: savedItems }: OwnerListProps) {
                 item={item}
                 onSave={(fields) => changeItemAction(item.id, fields)}
                 onRemove={() => removeItemAction(item.id)}
+                onRemoved={closeRemoved}
                 onClose={closeForm}
               />
             ) : (

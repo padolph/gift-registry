@@ -16,6 +16,7 @@ interface ItemFormProps {
   item?: OwnerItem;
   onSave: (fields: ItemInput) => Promise<ChangeResult>;
   onRemove?: () => Promise<ChangeResult>;
+  onRemoved?: () => void;
   onClose: () => void;
 }
 
@@ -47,7 +48,7 @@ function validate(data: FormData): { fields: ItemInput } | { errors: FieldErrors
   return { fields: { name, description, link, priceCents: price.cents, comment: readText(data, 'comment') || null } };
 }
 
-export function ItemForm({ item, onSave, onRemove, onClose }: ItemFormProps) {
+export function ItemForm({ item, onSave, onRemove, onRemoved, onClose }: ItemFormProps) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const change = useProtectedChange();
   const formRef = useRef<HTMLFormElement>(null);
@@ -95,7 +96,7 @@ export function ItemForm({ item, onSave, onRemove, onClose }: ItemFormProps) {
             type="button"
             disabled={change.busy}
             className={`${buttonStyles.danger} sm:ml-auto`}
-            onClick={() => change.run({ change: onRemove, onSuccess: onClose })}
+            onClick={() => change.run({ change: onRemove, onSuccess: onRemoved ?? onClose })}
           >
             Remove from list
           </button>
