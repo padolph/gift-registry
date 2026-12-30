@@ -2,7 +2,7 @@ import { AppShell } from '@/components/AppShell';
 import { EventCard } from '@/components/EventCard';
 import { requireViewer } from '@/lib/auth';
 import type { EventListing } from '@/lib/listViews';
-import { nav } from '@/lib/navigation';
+import { navFor } from '@/lib/navigation';
 import { registry } from '@/lib/registry';
 
 function describeLists({ listOwners }: EventListing): string {
@@ -15,7 +15,7 @@ export default async function EventsPage() {
   const events = await registry.listEvents(viewer.id);
   const upcoming = events.filter((event) => !event.archived);
   return (
-    <AppShell nav={nav} current="/">
+    <AppShell nav={navFor(viewer)} current="/">
       <div className="mx-auto max-w-5xl px-5 sm:px-8">
         <h1 className="pt-4 pb-5 text-4xl font-bold tracking-tight">Coming up</h1>
         {upcoming.length === 0 ? (

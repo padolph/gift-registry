@@ -15,6 +15,7 @@ export default defineConfig({
     // The Compose test uses a certificate from Caddy's own local authority.
     ignoreHTTPSErrors: !!externalUrl,
     trace: 'on-first-retry',
+    actionTimeout: 10_000,
   },
   projects: [
     {

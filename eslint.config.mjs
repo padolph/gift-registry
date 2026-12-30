@@ -9,17 +9,17 @@ export default defineConfig([
   pluginSecurity.configs.recommended,
   {
     // Pages and actions must go through src/lib/registry, which decides who may see what,
-    // and src/lib/auth, which decides who is signed in.
+    // src/lib/auth, which decides who is signed in, and src/lib/admin, which checks for an admin.
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/lib/auth/**", "src/lib/database/**", "src/lib/registry/**", "src/lib/testing/**"],
+    ignores: ["src/lib/admin/**", "src/lib/auth/**", "src/lib/database/**", "src/lib/registry/**", "src/lib/testing/**"],
     rules: {
       "no-restricted-imports": [
         "error",
         {
           patterns: [
             {
-              group: ["**/generated/prisma/**", "@prisma/*", "better-sqlite3", "**/lib/database/**", "**/lib/registry/*", "**/lib/auth/*"],
-              message: "Use @/lib/registry and @/lib/auth so the visibility and sign-in rules apply.",
+              group: ["**/generated/prisma/**", "@prisma/*", "better-sqlite3", "**/lib/database/**", "**/lib/registry/*", "**/lib/auth/*", "**/lib/admin/*"],
+              message: "Use @/lib/registry, @/lib/auth and @/lib/admin so the visibility and sign-in rules apply.",
             },
           ],
         },

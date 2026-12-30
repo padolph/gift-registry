@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { cookies, headers } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
 import { getDatabase, getDatabasePath } from '@/lib/database/database';
 import * as account from './account';
@@ -48,6 +48,18 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
 /** Call this first in every page and action that needs someone signed in. */
 export async function requireViewer(): Promise<Viewer> {
   return (await getViewer()) ?? redirect('/sign-in');
+}
+
+/** Call this first in every admin page and action. Everyone else sees "not found". */
+export async function requireAdminViewer(): Promise<Viewer> {
+  const viewer = await requireViewer();
+  if (!viewer.isAdmin) notFound();
+  return viewer;
+}
+
+/** The private link that holds an invite token. */
+export function inviteLink(token: string): string {
+  return `${readSiteUrl(process.env)}/invite#${token}`;
 }
 
 /**

@@ -41,13 +41,13 @@ export async function removePasskey(db: Database, viewer: Viewer, passkeyId: str
     return { success: false, error: 'That passkey can’t be removed. You need at least one to sign in.' };
   }
   await endOtherSessions(db, viewer);
-  await recordAudit(db, { action: 'PASSKEY_REMOVED', subjectId: viewer.id });
+  await recordAudit(db, { action: 'PASSKEY_REMOVED', actorId: viewer.id, subjectId: viewer.id });
   return { success: true };
 }
 
 export async function signOutOtherDevices(db: Database, viewer: Viewer): Promise<void> {
   await endOtherSessions(db, viewer);
-  await recordAudit(db, { action: 'OTHER_DEVICES_SIGNED_OUT', subjectId: viewer.id });
+  await recordAudit(db, { action: 'OTHER_DEVICES_SIGNED_OUT', actorId: viewer.id, subjectId: viewer.id });
 }
 
 async function endOtherSessions(db: Database, viewer: Viewer): Promise<void> {
