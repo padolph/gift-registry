@@ -2,12 +2,14 @@ import type { Metadata } from 'next';
 import { AppShell } from '@/components/AppShell';
 import { EventHeader } from '@/components/EventHeader';
 import { ItemDetails } from '@/components/ItemDetails';
+import { RefreshOnReturn } from '@/components/RefreshOnReturn';
 import { requireViewer } from '@/lib/auth';
-import type { OwnerItem } from '@/lib/listViews';
+import type { ListView, OwnerItem } from '@/lib/listViews';
 import { navFor } from '@/lib/navigation';
 import { registry } from '@/lib/registry';
 import { orNotFound } from '../../../../orNotFound';
 import { OwnerList } from '../../../OwnerList';
+import { ShopperList } from '../../../ShopperList';
 
 export const metadata: Metadata = { title: 'Gift list – Gift Registry' };
 
@@ -30,13 +32,21 @@ export default async function ListPage({ params }: ListPageProps) {
         back={{ label: event.name, href: `/events/${event.id}` }}
       />
       <div className="mx-auto max-w-3xl px-5 sm:px-8">
-        {isMine && !event.archived ? (
-          <OwnerList eventId={event.id} items={list.items} />
-        ) : (
-          <ItemList items={list.items} />
-        )}
+        <ListContents list={list} />
       </div>
     </AppShell>
+  );
+}
+
+function ListContents({ list }: { list: ListView }) {
+  const { archived, id } = list.event;
+  if (list.kind === 'owner' && !archived) return <OwnerList eventId={id} items={list.items} />;
+  if (list.kind === 'owner' || list.items.length === 0) return <ItemList items={list.items} />;
+  return (
+    <>
+      <RefreshOnReturn />
+      <ShopperList ownerName={list.owner.name} items={list.items} spentCents={list.spentCents} archived={archived} />
+    </>
   );
 }
 

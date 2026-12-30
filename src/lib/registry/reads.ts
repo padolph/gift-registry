@@ -130,8 +130,8 @@ export async function getShopping(db: Database, viewerId: string): Promise<Shopp
           name: true,
           revision: true,
           removedAt: true,
-          event: true,
-          owner: { select: { id: true, name: true } },
+          event: { include: { listOwners: { select: { userId: true } } } },
+          owner: { select: { id: true, name: true, active: true } },
         },
       },
     },
@@ -145,9 +145,10 @@ export async function getShopping(db: Database, viewerId: string): Promise<Shopp
   });
 
   const events = Map.groupBy(purchases, ({ item }) => item.event.id);
-  return [...events.values()].map((inEvent) => {
+  const shopping = [...events.values()].map((inEvent) => {
+    const { event } = first(inEvent).item;
     const people = [...Map.groupBy(inEvent, ({ item }) => item.owner.id).values()].map((forPerson) => ({
-      ...first(forPerson).item.owner,
+      ...describeOwner(event, first(forPerson).item.owner),
       totalCents: sum(forPerson.map((purchase) => purchase.pricePaidCents)),
       gifts: forPerson.map(({ item, itemRevision, pricePaidCents }) => ({
         itemId: item.id,
@@ -157,11 +158,20 @@ export async function getShopping(db: Database, viewerId: string): Promise<Shopp
       })),
     }));
     return {
-      event: summarize(first(inEvent).item.event),
+      event: summarize(event),
       totalCents: sum(people.map((person) => person.totalCents)),
       people,
     };
   });
+  return shopping.sort((a, b) => Number(a.event.archived) - Number(b.event.archived));
+}
+
+function describeOwner(
+  event: { everyoneHasList: boolean; listOwners: { userId: string }[] },
+  { id, name, active }: { id: string; name: string; active: boolean },
+) {
+  const mayHaveList = event.everyoneHasList || event.listOwners.some(({ userId }) => userId === id);
+  return { id, name, hasList: active && mayHaveList };
 }
 
 interface ItemState {

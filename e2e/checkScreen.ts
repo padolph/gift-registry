@@ -14,6 +14,8 @@ export function watchForProblems(page: Page): string[] {
 /** Checks that the page fits the screen and passes the accessibility rules, in light and dark. */
 export async function checkScreen(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  // The title arrives just after the page when moving between screens.
+  await expect(page).toHaveTitle(/Gift Registry/);
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     // Buttons fade between colors, so wait for the final ones.
@@ -26,9 +28,13 @@ export async function checkScreen(page: Page): Promise<void> {
     );
     expect(overflow).toBe(0);
 
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-      .analyze();
-    expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.html).join(' ')}`)).toEqual([]);
+    // Next.js takes the title away for a moment when it refreshes a page after a change,
+    // so look again before failing. Anything that stays wrong still fails.
+    await expect(async () => {
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+      expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.html).join(' ')}`)).toEqual([]);
+    }).toPass({ timeout: 5_000 });
   }
 }

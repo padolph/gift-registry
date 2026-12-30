@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireViewer } from '@/lib/auth';
-import { itemSchema, type ItemInput } from '@/lib/itemInput';
+import { itemSchema, priceSchema, type ItemInput } from '@/lib/itemInput';
 import { AccessError, registry, type ChangeResult } from '@/lib/registry';
 
 const idSchema = z.string().min(1).max(100);
@@ -28,6 +28,24 @@ export async function removeItemAction(itemId: string): Promise<ChangeResult> {
 export async function reorderItemsAction(eventId: string, itemIds: string[]): Promise<ChangeResult> {
   const viewer = await requireViewer();
   return finish(registry.reorderItems(viewer.id, idSchema.parse(eventId), idsSchema.parse(itemIds)));
+}
+
+export async function buyItemAction(itemId: string): Promise<ChangeResult> {
+  const viewer = await requireViewer();
+  const result = await finish(registry.buyItem(viewer.id, idSchema.parse(itemId)));
+  // If someone else got there first, show that on the page too.
+  revalidatePath('/', 'layout');
+  return result;
+}
+
+export async function setPricePaidAction(itemId: string, cents: number | null): Promise<ChangeResult> {
+  const viewer = await requireViewer();
+  return finish(registry.setPricePaid(viewer.id, idSchema.parse(itemId), priceSchema.parse(cents)));
+}
+
+export async function undoPurchaseAction(itemId: string): Promise<ChangeResult> {
+  const viewer = await requireViewer();
+  return finish(registry.undoPurchase(viewer.id, idSchema.parse(itemId)));
 }
 
 async function finish(change: Promise<ChangeResult>): Promise<ChangeResult> {

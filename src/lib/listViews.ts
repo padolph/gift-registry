@@ -65,6 +65,8 @@ export interface ShoppingEvent {
   people: {
     id: string;
     name: string;
+    /** False if their list was taken away or their account is off, so it can't be opened. */
+    hasList: boolean;
     totalCents: number;
     gifts: { itemId: string; name: string; pricePaidCents: number | null; notice: PurchaseNotice }[];
   }[];

@@ -172,12 +172,14 @@ describe('shopping summary', () => {
       {
         id: 'user-june',
         name: 'Grandma June',
+        hasList: true,
         totalCents: 6200,
         gifts: [{ itemId: 'june-kneeler', name: 'Gift june-kneeler', pricePaidCents: 6200, notice: null }],
       },
       {
         id: 'user-nora',
         name: 'Nora',
+        hasList: true,
         totalCents: 3000,
         gifts: [{ itemId: 'nora-mug', name: 'Gift nora-mug', pricePaidCents: 3000, notice: null }],
       },

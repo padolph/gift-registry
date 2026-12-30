@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { AppShell } from '@/components/AppShell';
 import { EventHeader } from '@/components/EventHeader';
 import { Icon } from '@/components/Icon';
+import { RefreshOnReturn } from '@/components/RefreshOnReturn';
 import { requireViewer } from '@/lib/auth';
 import { formatEventDate } from '@/lib/dates';
 import type { EventDetail } from '@/lib/listViews';
@@ -30,6 +31,7 @@ export default async function EventPage({ params }: EventPageProps) {
   const date = formatEventDate(event.date);
   return (
     <AppShell nav={navFor(viewer)} current="/" wrap={event.wrap}>
+      <RefreshOnReturn />
       <EventHeader
         wrap={event.wrap}
         title={event.name}
