@@ -28,7 +28,7 @@ export default defineConfig([
   },
   {
     // These files read paths set by the server's owner or a test, never by a user.
-    files: ["scripts/**", "src/lib/auth/**", "src/lib/database/**", "src/lib/testing/**"],
+    files: ["e2e/**", "scripts/**", "src/lib/auth/**", "src/lib/database/**", "src/lib/testing/**"],
     rules: { "security/detect-non-literal-fs-filename": "off" },
   },
   globalIgnores([

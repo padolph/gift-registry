@@ -14,6 +14,8 @@ export function watchForProblems(page: Page): string[] {
 /** Checks that the page fits the screen and passes the accessibility rules, in light and dark. */
 export async function checkScreen(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  // The title arrives just after the page when moving between screens.
+  await expect(page).toHaveTitle(/Gift Registry/);
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     // Buttons fade between colors, so wait for the final ones.

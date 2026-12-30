@@ -4,6 +4,12 @@ import { defineConfig, devices } from '@playwright/test';
 /** Set BASE_URL to test a running deployment instead of a local build. */
 const externalUrl = process.env.BASE_URL;
 
+const chrome = {
+  ...devices['Desktop Chrome'],
+  // Chrome refuses passkeys on a site whose certificate it doesn't trust.
+  launchOptions: { args: externalUrl ? ['--ignore-certificate-errors'] : [] },
+};
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -18,15 +24,14 @@ export default defineConfig({
     actionTimeout: 10_000,
   },
   projects: [
+    // Fills the app with an invented family for the other tests to look at.
+    { name: 'setup', testMatch: 'family.setup.ts', use: chrome },
     {
       name: 'desktop',
-      use: {
-        ...devices['Desktop Chrome'],
-        // Chrome refuses passkeys on a site whose certificate it doesn't trust.
-        launchOptions: { args: externalUrl ? ['--ignore-certificate-errors'] : [] },
-      },
+      dependencies: ['setup'],
+      use: chrome,
     },
-    { name: 'phone', use: { ...devices['iPhone 15'] } },
+    { name: 'phone', dependencies: ['setup'], use: { ...devices['iPhone 15'] } },
   ],
   webServer: externalUrl
     ? undefined
@@ -36,7 +41,6 @@ export default defineConfig({
         env: {
           PORT: '3100',
           HOSTNAME: 'localhost',
-          DESIGN_PREVIEW: '1',
           SITE_URL: 'http://localhost:3100',
           DATABASE_PATH: path.resolve('test-results/e2e.db'),
         },

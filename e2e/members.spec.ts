@@ -1,14 +1,14 @@
 import { expect, test } from '@playwright/test';
 import { checkScreen, watchForProblems } from './checkScreen';
-import { addDevice, createAdminLink } from './devices';
+import { addDevice, addEvent, addGift, addPerson, createAdminLink, join, openList } from './devices';
 
 // The journeys share one admin, so they can't run at the same time.
 test.describe.configure({ mode: 'serial' });
 
 /** Text from inside the protected pages. Their fixed titles are not secret. */
-const PROTECTED = /Coming up|Passkeys|>People<|Sam|Add and create a link|Wrapping paper|listOwnerIds/;
+const PROTECTED = /Coming up|Passkeys|>People<|Sam|Add and create a link|Wrapping paper|listOwnerIds|Only you can see/;
 
-for (const address of ['/', '/account', '/admin', '/admin/people/new', '/admin/events/new', '/events/x', '/events/x/lists/y']) {
+for (const address of ['/', '/account', '/admin', '/admin/people/new', '/admin/events/new', '/events/x', '/events/x/lists/y', '/shopping']) {
   test(`${address} sends a stranger to sign in, without any content`, async ({ page, request }) => {
     const response = await request.get(address, { maxRedirects: 0 });
     expect(response.status()).toBe(307);
@@ -223,24 +223,12 @@ test('someone keeps a list, and the family sees it', async ({ page, browser, bro
   await addDevice(page);
   await page.goto(createAdminLink('Sam'));
   await page.getByRole('button', { name: 'Create my passkey' }).click();
-  await expect(page.getByRole('link', { name: 'Admin' })).toBeVisible();
-  await page.goto('/admin/people/new');
-  await page.getByLabel('Name').fill(nora);
-  await page.getByRole('button', { name: 'Add and create a link' }).click();
-  const link = await page.getByLabel(`Link for ${nora}`).inputValue();
-  await page.goto('/admin/events/new');
-  await page.getByLabel('Name').fill(party);
-  await page.getByLabel('Date').fill('2028-12-25');
-  await page.getByRole('radio', { name: 'Pine' }).check();
-  await page.getByRole('button', { name: 'Add event' }).click();
-  await expect(page.getByRole('link', { name: party })).toBeVisible();
+  await expect(page).toHaveURL(/\/account$/);
+  const link = await addPerson(page, nora);
+  await addEvent(page, party);
 
-  const theirs = await browser.newContext({ viewport: { width: 393, height: 852 } });
-  const noraPage = await theirs.newPage();
+  const noraPage = await join(browser, link);
   const noraProblems = watchForProblems(noraPage);
-  await addDevice(noraPage);
-  await noraPage.goto(link);
-  await noraPage.getByRole('button', { name: 'Create my passkey' }).click();
   await noraPage.getByRole('link', { name: 'Events' }).click();
   await noraPage.getByRole('link', { name: party }).click();
   await expect(noraPage.getByRole('heading', { name: party })).toBeVisible();
@@ -250,13 +238,8 @@ test('someone keeps a list, and the family sees it', async ({ page, browser, bro
 
   const gifts = noraPage.getByRole('heading', { level: 3 });
   await test.step('add, reorder, change and remove gifts', async () => {
-    for (const [name, price] of [['Mug', '32'], ['Bird guide', ''], ['Socks', '18.50']] as const) {
-      await noraPage.getByRole('button', { name: 'Add a gift' }).click();
-      await noraPage.getByLabel('Name').fill(name);
-      await noraPage.getByLabel('Description').fill(`About the ${name}`);
-      await noraPage.getByLabel('Price (optional)').fill(price);
-      await noraPage.getByRole('button', { name: 'Add to list' }).click();
-      await expect(noraPage.getByRole('heading', { name, level: 3 })).toBeVisible();
+    for (const gift of [{ name: 'Mug', price: '32' }, { name: 'Bird guide' }, { name: 'Socks', price: '18.50' }]) {
+      await addGift(noraPage, gift);
     }
     // Two quick moves, so the second starts before the first is saved.
     await noraPage.getByRole('button', { name: 'Move Socks up' }).click();
@@ -289,6 +272,100 @@ test('someone keeps a list, and the family sees it', async ({ page, browser, bro
     await checkScreen(page);
   });
 
-  await theirs.close();
+  await noraPage.context().close();
   expect([...problems, ...noraProblems]).toEqual([]);
+});
+
+test('two people tap at once, one gets the gift, and its owner never finds out', async ({ page, browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Only Chromium offers a pretend passkey device');
+  test.setTimeout(60_000);
+  const suffix = Date.now().toString(36);
+  const [nora, theo, june] = [`Nora ${suffix}`, `Theo ${suffix}`, `June ${suffix}`];
+  const party = `Party ${suffix}`;
+
+  await addDevice(page);
+  await page.goto(createAdminLink('Sam'));
+  await page.getByRole('button', { name: 'Create my passkey' }).click();
+  await expect(page).toHaveURL(/\/account$/);
+  const links: string[] = [];
+  for (const name of [nora, theo, june]) links.push(await addPerson(page, name));
+  await addEvent(page, party);
+  const [noraPage, theoPage, junePage] = await Promise.all(links.map((link) => join(browser, link)));
+  if (!noraPage || !theoPage || !junePage) throw new Error('Someone did not join');
+  const problems = [noraPage, theoPage, junePage].map(watchForProblems);
+
+  await openList(noraPage, party, 'Your list');
+  for (const name of ['Mug', 'Socks']) await addGift(noraPage, { name, price: '30' });
+
+  /** Everything the server sends Nora, without the parts that differ on every request. */
+  const listAddress = noraPage.url();
+  const eventAddress = listAddress.replace(/\/lists\/.*/, '');
+  const everythingNoraGets = async () => {
+    const pages: string[] = [];
+    for (const address of [listAddress, '/', '/shopping', '/account']) {
+      for (const headers of [{}, { RSC: '1' }] as Record<string, string>[]) {
+        const html = await (await noraPage.request.get(address, { headers })).text();
+        // Next.js gives each response a random security nonce and a random 21-letter ID.
+        pages.push(
+          html.replace(/nonce(=\\?"|\\?":\\?")[^"\\]+/g, 'nonce').replace(/(?<=")[\w-]{21}[vm](?=\\?")/g, 'random'),
+        );
+      }
+    }
+    return pages;
+  };
+  const before = await everythingNoraGets();
+  expect(before[0]).toContain('About the Mug');
+
+  await openList(theoPage, party, nora);
+  await openList(junePage, party, nora);
+  const buyMug = { name: 'I bought this: Mug' };
+  await Promise.all([theoPage, junePage].map((buyer) => buyer.getByRole('button', buyMug).click()));
+  const refusal = 'Someone else already bought this one.';
+  await expect(async () => {
+    const won = await Promise.all([theoPage, junePage].map((buyer) => buyer.getByText('You bought this').count()));
+    const lost = await Promise.all([theoPage, junePage].map((buyer) => buyer.getByText(refusal).count()));
+    expect(won.toSorted()).toEqual([0, 1]);
+    expect(lost).toEqual(won.map((count) => 1 - count));
+  }).toPass();
+  const theoWon = (await theoPage.getByText('You bought this').count()) === 1;
+  const [buyer, other] = theoWon ? [theoPage, junePage] : [junePage, theoPage];
+  await checkScreen(other);
+
+  await test.step('the buyer keeps track of the price, and nobody else sees it', async () => {
+    await buyer.getByLabel('Price you paid (optional)').fill('27.31');
+    await buyer.getByRole('button', { name: 'Save price' }).click();
+    await expect(buyer.getByRole('status', { name: `Your spending on ${nora}` })).toContainText('$27.31');
+    await checkScreen(buyer);
+    await buyer.getByRole('link', { name: 'Shopping' }).click();
+    await expect(buyer.getByRole('listitem').filter({ hasText: 'Mug' }).last()).toContainText('$27.31');
+    await checkScreen(buyer);
+    for (const address of [listAddress, eventAddress, '/shopping']) {
+      expect(await (await other.request.get(address)).text()).not.toMatch(/27\.31|2731/);
+    }
+    const listForOther = await (await other.request.get(listAddress)).text();
+    expect(listForOther).toContain('bought-by-someone-else');
+    expect(listForOther).not.toContain(theoWon ? theo : june);
+  });
+
+  await test.step('Nora is sent exactly the same pages as before', async () => {
+    expect(await everythingNoraGets()).toEqual(before);
+    const event = await (await noraPage.request.get(eventAddress)).text();
+    expect(event).not.toMatch(/27\.31|2731|1 bought/);
+  });
+
+  await test.step('the buyer hears about a change, and can undo', async () => {
+    await noraPage.getByRole('button', { name: 'Edit Mug' }).click();
+    await noraPage.getByLabel('Name').fill('Vase');
+    await noraPage.getByRole('button', { name: 'Save changes' }).click();
+    await expect(noraPage.getByRole('heading', { name: 'Vase' })).toBeVisible();
+    await buyer.goto(listAddress);
+    await expect(buyer.getByText(`${nora} changed this after you bought it.`)).toBeVisible();
+    await buyer.getByRole('button', { name: 'Undo buying Vase' }).click();
+    await expect(buyer.getByRole('button', { name: 'I bought this: Vase' })).toBeVisible();
+    await other.goto(listAddress);
+    await expect(other.getByRole('button', { name: 'I bought this: Vase' })).toBeVisible();
+  });
+
+  await Promise.all([noraPage, theoPage, junePage].map((person) => person.context().close()));
+  expect(problems.flat()).toEqual([]);
 });

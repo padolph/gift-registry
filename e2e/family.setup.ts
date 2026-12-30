@@ -1,0 +1,56 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { expect, test } from '@playwright/test';
+import { addEvent, addGift, addPerson, createAdminLink, join, openList } from './devices';
+import { FAMILY_FILE, type Family } from './family';
+
+/** Uses the app to add a family, so screens.spec.ts has something to show in every browser. */
+test('add a family', async ({ browser }) => {
+  test.setTimeout(60_000);
+  const suffix = Date.now().toString(36);
+  const [alex, nora, party] = [`Alex ${suffix}`, `Nora ${suffix}`, `Winter holiday ${suffix}`];
+
+  const samPage = await join(browser, createAdminLink('Sam'));
+  // Alex is a second admin, because the other tests sign Sam out.
+  const alexPage = await join(browser, await addPerson(samPage, alex, { admin: true }));
+  const noraPage = await join(browser, await addPerson(samPage, nora));
+  await addEvent(samPage, party);
+
+  await openList(noraPage, party, 'Your list');
+  await addGift(noraPage, { name: 'Stoneware mug', price: '32', link: 'https://shop.example/mug' });
+  await addGift(noraPage, { name: 'Field guide to western birds', price: '24.50' });
+  await addGift(noraPage, { name: 'Wool hiking socks' });
+  await openList(alexPage, party, 'Your list');
+  await addGift(alexPage, { name: 'Headlamp', price: '45' });
+
+  await openList(samPage, party, nora);
+  await samPage.getByRole('button', { name: 'I bought this: Wool hiking socks' }).click();
+  await expect(samPage.getByText('You bought this')).toBeVisible();
+  await openList(alexPage, party, nora);
+  const noraList = new URL(alexPage.url()).pathname;
+  await alexPage.getByRole('button', { name: 'I bought this: Stoneware mug' }).click();
+  await alexPage.getByLabel('Price you paid (optional)').fill('28.75');
+  await alexPage.getByRole('button', { name: 'Save price' }).click();
+  await expect(alexPage.getByRole('button', { name: 'Saved' })).toBeVisible();
+
+  await openList(alexPage, party, 'Your list');
+  const alexList = new URL(alexPage.url()).pathname;
+  const family: Family = {
+    screens: [
+      '/',
+      noraList.replace(/\/lists\/.*/, ''),
+      noraList,
+      alexList,
+      '/shopping',
+      '/account',
+      '/admin',
+      '/admin/people/new',
+      '/admin/events/new',
+      noraList.replace(/^\/events\/([^/]+)\/.*/, '/admin/events/$1'),
+      noraList.replace(/.*\/lists\//, '/admin/people/'),
+    ],
+    session: await alexPage.context().storageState(),
+  };
+  mkdirSync(path.dirname(FAMILY_FILE), { recursive: true });
+  writeFileSync(FAMILY_FILE, JSON.stringify(family));
+});

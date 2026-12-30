@@ -1,6 +1,7 @@
 import { getDatabase } from '@/lib/database/database';
 import type { ItemInput } from '@/lib/itemInput';
 import * as lists from './lists';
+import * as purchases from './purchases';
 import * as reads from './reads';
 
 /**
@@ -22,6 +23,11 @@ export const registry = {
   removeItem: (viewerId: string, itemId: string) => lists.removeItem(getDatabase(), viewerId, itemId),
   reorderItems: (viewerId: string, eventId: string, itemIds: string[]) =>
     lists.reorderItems(getDatabase(), viewerId, eventId, itemIds),
+
+  buyItem: (viewerId: string, itemId: string) => purchases.buyItem(getDatabase(), viewerId, itemId),
+  setPricePaid: (viewerId: string, itemId: string, cents: number | null) =>
+    purchases.setPricePaid(getDatabase(), viewerId, itemId, cents),
+  undoPurchase: (viewerId: string, itemId: string) => purchases.undoPurchase(getDatabase(), viewerId, itemId),
 };
 
 /** Opens the database, applying any new migrations, and confirms that it answers. */
