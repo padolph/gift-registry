@@ -33,7 +33,10 @@ describe('EventsPage', () => {
     expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual([
       'Winter holiday',
       'Birthday',
+      'Archived',
     ]);
+    expect(screen.getByRole('link', { name: /Winter holiday/ })).toHaveAttribute('href', '/events/e1');
+    expect(screen.getByRole('link', { name: /Long ago/ })).toHaveAttribute('href', '/events/e3');
     expect(screen.getByText('Everyone has a list')).toBeInTheDocument();
     expect(screen.getByText('Lists for Nora and Theo')).toBeInTheDocument();
   });

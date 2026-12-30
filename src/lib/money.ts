@@ -1,6 +1,6 @@
 export type ParsedPrice = { valid: true; cents: number | null } | { valid: false };
 
-const MAX_CENTS = 100_000_00;
+export const MAX_CENTS = 100_000_00;
 
 export function formatCents(cents: number): string {
   return new Intl.NumberFormat('en-US', {

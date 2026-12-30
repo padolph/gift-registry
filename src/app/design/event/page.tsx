@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { AppShell } from '@/components/AppShell';
 import { Icon } from '@/components/Icon';
-import { EventHeader } from '../EventHeader';
+import { EventHeader } from '@/components/EventHeader';
 import { myItems, nav, people } from '../sampleData';
 import { requireDesignPreview } from '../requireDesignPreview';
 
@@ -22,7 +22,7 @@ export default function EventSample() {
       />
       <div className="mx-auto max-w-3xl px-5 sm:px-8">
         <Link
-          href="/design/my-list"
+          href="/design/later?section=your-list"
           className="bg-accent text-on-accent flex min-h-20 items-center justify-between gap-4 rounded-2xl px-5 py-4 hover:opacity-90"
         >
           <span>

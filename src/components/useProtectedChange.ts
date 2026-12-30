@@ -22,7 +22,7 @@ interface ChangeOptions<R extends Result> {
   repeatAfterConfirming?: boolean;
 }
 
-const UNEXPECTED: Failure = { success: false, error: 'Something went wrong. Try again in a moment.' };
+export const UNEXPECTED: Failure = { success: false, error: 'Something went wrong. Try again in a moment.' };
 
 /**
  * Runs a change on the server and tracks its progress. If the server wants a recent

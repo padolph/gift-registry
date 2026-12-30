@@ -1,6 +1,6 @@
 import { AppShell } from '@/components/AppShell';
 import { ShopperList } from '@/components/ShopperList';
-import { EventHeader } from '../EventHeader';
+import { EventHeader } from '@/components/EventHeader';
 import { nav, norasItems } from '../sampleData';
 import { requireDesignPreview } from '../requireDesignPreview';
 
