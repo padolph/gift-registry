@@ -1,0 +1,38 @@
+# dependencies
+/node_modules
+
+# testing
+/coverage
+/test-results/
+/playwright-report/
+
+# next.js
+/.next/
+/out/
+/build
+next-env.d.ts
+*.tsbuildinfo
+
+# misc
+.DS_Store
+*.pem
+npm-debug.log*
+
+# Secrets: only the sample file is ever committed
+.env*
+!.env.sample
+
+# Generated database client and local data
+/src/generated/
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+/local-data/
+/backups/
+*.giftbackup
+
+# Private planning notes. They mention the owner's domain and network, and
+# this repository is public.
+/docs/plan.md
+/docs/private/
