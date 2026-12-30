@@ -11,6 +11,97 @@ A private, invite-only gift registry for families. Everyone keeps a list, everyo
 - **Strong sign-in without another account:** a one-time invite link, then a passkey.
 - **Your data on your server:** encrypted backups in a single file.
 
+See what it looks like in the [user guide](#user-guide).
+
+## User guide
+
+The family in these pictures is made up.
+
+- **For everyone:** [Joining](#joining) · [Keeping your list](#keeping-your-list) · [Buying for others](#buying-for-others) · [Tracking what you've spent](#tracking-what-youve-spent) · [Your account](#your-account)
+- **For admins:** [People](#people) · [Events](#events) · [Backups](#backups)
+
+### Joining
+
+Someone in your family sends you a private link. It works once and lasts 72 hours.
+
+1. Open it on the phone or computer you use most, and tap **Create my passkey**.
+2. Follow what your device asks. It may use your face, your fingerprint or its PIN. If you use a password manager, it may offer to keep the passkey.
+
+There's no password. Next time, sign in with the same passkey. If your link has expired, ask for a new one.
+
+<p>
+  <img src="docs/images/join.png" width="260" alt="An invitation that greets Nora by name, with a button to create a passkey">
+  <img src="docs/images/events.png" width="260" alt="The Events page, with a birthday and a winter holiday">
+</p>
+
+### Keeping your list
+
+1. On **Events**, open an event, then **Your list**.
+2. Tap **Add a gift**. It needs a name and a description. The link, price and comment are optional.
+3. Use the arrows to put your favorites first, or **Edit** to change or remove a gift.
+
+You'll never see whether something has been bought, so it's safe to change your list at any time. If you change or remove a gift that someone already bought, they're told and you aren't.
+
+<p>
+  <img src="docs/images/your-list.png" width="260" alt="Nora’s own list, with prices and buttons to edit and reorder">
+  <img src="docs/images/add-a-gift.png" width="260" alt="The form for adding a gift, with a name, description, link, price and comment">
+</p>
+
+### Buying for others
+
+1. Open an event, then someone's list.
+2. When you buy something, tap **I bought this** so nobody else gets the same gift. You can add what you paid.
+3. If you change your mind, tap **Undo**.
+
+Others see **Already bought**, but not by whom or for how much. The list's owner sees nothing at all.
+
+### Tracking what you've spent
+
+**Shopping** shows what you've bought for each person and what it adds up to. Gifts without a price don't count toward the total.
+
+If you share spending with someone, such as your spouse, you each see one total for both of you. You also see what the other bought, except gifts for you. Those stay secret, and nothing hints at them. An admin sets this up.
+
+<p>
+  <img src="docs/images/buying.png" width="260" alt="Nora’s list as Sam sees it: one gift Sam bought, one Robin bought and one bought by someone else">
+  <img src="docs/images/shopping.png" width="260" alt="The Shopping page, with totals for Nora and Theo">
+</p>
+
+### Your account
+
+On **Account** you can:
+
+- **Add a passkey** for another device, so you can still get in if you lose one.
+- **Remove a passkey** you no longer use. This also signs out your other devices.
+- **Sign out,** on this device or on all your others.
+
+If you can't sign in at all, ask an admin for a new link.
+
+### People
+
+Admins have an **Admin** page. Being an admin never shows you who bought what.
+
+- **Add someone:** tap **Add a person**, then send them the link privately. Whoever opens it first can join as that person.
+- **Replace a lost device or an expired link:** open the person and tap **Create a new link**. Their old passkeys stop working right away.
+- **Share spending:** choose the other person under **Shares spending with**. It works both ways.
+- **Turn an account off:** the person can't sign in and their lists are hidden, but nothing is deleted. You can turn it back on later.
+
+It's a good idea to have two admins, so one can help if the other gets locked out.
+
+<p>
+  <img src="docs/images/admin.png" width="260" alt="The Admin page, listing events and people">
+  <img src="docs/images/add-a-person.png" width="260" alt="The form for adding a person, with a choice of who they share spending with">
+</p>
+
+### Events
+
+- **Add one:** tap **Add an event**, then choose a date, a wrapping paper and who has a list. Choose **Everyone** for a holiday, or **Only certain people** for a birthday.
+- **Archive it when it's over:** everyone can still look back at it, but nothing can change until you reopen it.
+- **Delete a test or a mistake:** open the event and tap **Delete event**. This removes everyone's lists for it, along with any record of what people bought. You can't undo it.
+
+<p>
+  <img src="docs/images/delete-an-event.png" width="260" alt="An event’s settings, with the warning shown before it is deleted">
+</p>
+
 ## Running it
 
 You need a server with Docker and a domain name that points to it, with ports 80 and 443 open.
