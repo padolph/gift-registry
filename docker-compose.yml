@@ -2,10 +2,18 @@
 # Copy .env.sample to .env and set SITE_ADDRESS before starting.
 name: gift-registry
 
+# Docker keeps logs forever by default, which could fill the disk.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
 services:
   app:
     image: ghcr.io/padolph/gift-registry:${APP_VERSION:-latest}
     restart: unless-stopped
+    logging: *logging
     init: true
     read_only: true
     tmpfs:
@@ -29,6 +37,7 @@ services:
   caddy:
     image: caddy:2.11.9@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
     restart: unless-stopped
+    logging: *logging
     depends_on:
       app:
         condition: service_healthy

@@ -13,19 +13,9 @@ export const backup = {
   listCopies: (viewer: Viewer) => listCopies(context(), viewer),
 };
 
-const HOUR = 60 * 60 * 1000;
-
-/** Makes a copy each day. Checks every hour, so a restart or a missed night doesn't matter. */
-export function startNightlyCopies(): void {
-  const keep = () => {
-    try {
-      keepNightlyCopy(getDatabasePath());
-    } catch (error) {
-      console.error('Could not make the nightly copy.', error);
-    }
-  };
-  keep();
-  setInterval(keep, HOUR).unref();
+/** Call this often. It makes at most one copy a day, so a restart or a missed night doesn't matter. */
+export function keepTodaysCopy(): void {
+  keepNightlyCopy(getDatabasePath());
 }
 
 export type { BackupSource, BackupSummary } from './backup';

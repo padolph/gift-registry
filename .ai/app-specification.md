@@ -47,6 +47,7 @@ Surprises are the point of the app. A leak here is a security bug.
 * Adding or removing a passkey, backup, restore and user management require a sign-in in the last 15 minutes.
 * Removing a passkey also signs out the user's other devices. The last passkey can't be removed.
 * A command on the server (`admin-link.mjs`) creates the first admin and gives a locked-out admin a new invite.
+* Passkey requests and invite lookups are limited to 60 a minute for each address. Expired sign-in attempts, sessions and invites are deleted every hour.
 * An audit log records sign-ins and admin actions. It never records purchases.
 
 ## Data Rules

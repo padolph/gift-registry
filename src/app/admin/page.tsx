@@ -49,7 +49,7 @@ function Section({ title, addHref, addLabel, children }: SectionProps) {
   const id = title.toLowerCase();
   return (
     <section aria-labelledby={id} className="mt-6 first-of-type:mt-2">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4">
         <h2 id={id} className="text-2xl font-bold tracking-tight">
           {title}
         </h2>

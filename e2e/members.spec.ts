@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type BrowserContext, type Request } from '@playwright/test';
 import { checkScreen, watchForProblems } from './checkScreen';
 import { addDevice, addEvent, addGift, addPerson, createAdminLink, join, openList } from './devices';
 
@@ -259,6 +259,44 @@ test('someone keeps a list, and the family sees it', async ({ page, browser, bro
     await noraPage.getByRole('button', { name: 'Remove from list' }).click();
     await expect(gifts).toHaveText(['Socks', 'Tall mug']);
     await checkScreen(noraPage);
+  });
+
+  await test.step('a copied request does nothing for anyone else, or from another site', async () => {
+    const isChange = (request: Request) => request.method() === 'POST' && 'next-action' in request.headers();
+    const sent = noraPage.waitForRequest(isChange);
+    await noraPage.getByRole('button', { name: 'Edit Socks' }).click();
+    await noraPage.getByLabel('Description').fill('Warm ones');
+    await noraPage.getByRole('button', { name: 'Save changes' }).click();
+    const original = await sent;
+    await expect(noraPage.getByText('Warm ones')).toBeVisible();
+
+    const replay = (context: BrowserContext, origin = new URL(original.url()).origin) =>
+      context.request.post(original.url(), {
+        headers: {
+          'next-action': original.headers()['next-action'] ?? '',
+          'content-type': original.headers()['content-type'] ?? '',
+          accept: 'text/x-component',
+          origin,
+        },
+        data: (original.postData() ?? '').replace('Warm ones', 'Forged'),
+        maxRedirects: 0,
+      });
+    const stranger = await browser.newContext();
+    expect(await (await replay(page.context())).text()).toContain('"success":false');
+    const refused = await replay(stranger);
+    // Next.js puts the redirect in a header, because a script made the request.
+    expect(refused.headers()['x-action-redirect']).toMatch(/^\/sign-in/);
+    expect(await refused.text()).not.toContain('success');
+    expect((await replay(noraPage.context(), 'https://evil.example')).status()).toBe(500);
+    await noraPage.reload();
+    await expect(noraPage.getByText('Warm ones')).toBeVisible();
+    await expect(noraPage.getByText('Forged')).toHaveCount(0);
+
+    // The same request does work for Nora, so the refusals above mean something.
+    expect(await (await replay(noraPage.context())).text()).toContain('"success":true');
+    await noraPage.reload();
+    await expect(noraPage.getByText('Forged')).toBeVisible();
+    await stranger.close();
   });
 
   await test.step('someone else sees the list but can’t change it', async () => {

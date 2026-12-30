@@ -8,7 +8,7 @@ import { WelcomeCard } from '@/components/WelcomeCard';
 import { createPasskey, openPage } from '@/lib/passkeyClient';
 import { openInviteLink } from './actions';
 
-type Link = { state: 'checking' } | { state: 'ready'; name: string } | { state: 'invalid' };
+type Link = { state: 'checking' } | { state: 'ready'; name: string } | { state: 'invalid' } | { state: 'too-many' };
 
 export function InviteWelcome() {
   const [link, setLink] = useState<Link>({ state: 'checking' });
@@ -22,6 +22,7 @@ export function InviteWelcome() {
     const token = window.location.hash.slice(1) || undefined;
     openInviteLink(token).then(
       (result) => {
+        if (!result.success && result.tooMany) return setLink({ state: 'too-many' });
         // Keep the link out of the browser's history.
         window.history.replaceState(null, '', '/invite');
         setLink(result.success ? { state: 'ready', name: result.name } : { state: 'invalid' });
@@ -46,6 +47,13 @@ export function InviteWelcome() {
         <p role="status" className="text-muted mt-2 text-lg">
           Checking your link…
         </p>
+      </WelcomeCard>
+    );
+  }
+  if (link.state === 'too-many') {
+    return (
+      <WelcomeCard title="One moment">
+        <p className="text-muted mt-2 text-lg">Too many tries. Wait a minute, then reload this page.</p>
       </WelcomeCard>
     );
   }
