@@ -8,7 +8,7 @@ test.describe.configure({ mode: 'serial' });
 /** Text from inside the protected pages. Their fixed titles are not secret. */
 const PROTECTED = /Coming up|Passkeys|>People<|Sam|Add and create a link|Wrapping paper|listOwnerIds/;
 
-for (const address of ['/', '/account', '/admin', '/admin/people/new', '/admin/events/new']) {
+for (const address of ['/', '/account', '/admin', '/admin/people/new', '/admin/events/new', '/events/x', '/events/x/lists/y']) {
   test(`${address} sends a stranger to sign in, without any content`, async ({ page, request }) => {
     const response = await request.get(address, { maxRedirects: 0 });
     expect(response.status()).toBe(307);
@@ -170,7 +170,7 @@ test('an admin adds an event and a person, who joins and later loses access', as
     await expect(theirPage.getByRole('link', { name: 'Admin' })).toHaveCount(0);
     expect(theirProblems).toEqual([]);
 
-    for (const address of ['/admin', '/admin/people/new', '/admin/events/new']) {
+    for (const address of ['/admin', '/admin/people/new', '/admin/events/new', '/events/x', '/events/x/lists/y']) {
       const response = await theirs.request.get(address);
       expect(response.status()).toBe(404);
       expect(await response.text()).not.toMatch(PROTECTED);
@@ -210,4 +210,85 @@ test('an admin adds an event and a person, who joins and later loses access', as
 
   await theirs.close();
   expect(problems).toEqual([]);
+});
+
+test('someone keeps a list, and the family sees it', async ({ page, browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Only Chromium offers a pretend passkey device');
+  test.setTimeout(60_000);
+  const problems = watchForProblems(page);
+  const suffix = Date.now().toString(36);
+  const nora = `Nora ${suffix}`;
+  const party = `Holiday ${suffix}`;
+
+  await addDevice(page);
+  await page.goto(createAdminLink('Sam'));
+  await page.getByRole('button', { name: 'Create my passkey' }).click();
+  await expect(page.getByRole('link', { name: 'Admin' })).toBeVisible();
+  await page.goto('/admin/people/new');
+  await page.getByLabel('Name').fill(nora);
+  await page.getByRole('button', { name: 'Add and create a link' }).click();
+  const link = await page.getByLabel(`Link for ${nora}`).inputValue();
+  await page.goto('/admin/events/new');
+  await page.getByLabel('Name').fill(party);
+  await page.getByLabel('Date').fill('2028-12-25');
+  await page.getByRole('radio', { name: 'Pine' }).check();
+  await page.getByRole('button', { name: 'Add event' }).click();
+  await expect(page.getByRole('link', { name: party })).toBeVisible();
+
+  const theirs = await browser.newContext({ viewport: { width: 393, height: 852 } });
+  const noraPage = await theirs.newPage();
+  const noraProblems = watchForProblems(noraPage);
+  await addDevice(noraPage);
+  await noraPage.goto(link);
+  await noraPage.getByRole('button', { name: 'Create my passkey' }).click();
+  await noraPage.getByRole('link', { name: 'Events' }).click();
+  await noraPage.getByRole('link', { name: party }).click();
+  await expect(noraPage.getByRole('heading', { name: party })).toBeVisible();
+  await checkScreen(noraPage);
+  await noraPage.getByRole('link', { name: 'Your list' }).click();
+  await expect(noraPage.getByText('Your list is empty.')).toBeVisible();
+
+  const gifts = noraPage.getByRole('heading', { level: 3 });
+  await test.step('add, reorder, change and remove gifts', async () => {
+    for (const [name, price] of [['Mug', '32'], ['Bird guide', ''], ['Socks', '18.50']] as const) {
+      await noraPage.getByRole('button', { name: 'Add a gift' }).click();
+      await noraPage.getByLabel('Name').fill(name);
+      await noraPage.getByLabel('Description').fill(`About the ${name}`);
+      await noraPage.getByLabel('Price (optional)').fill(price);
+      await noraPage.getByRole('button', { name: 'Add to list' }).click();
+      await expect(noraPage.getByRole('heading', { name, level: 3 })).toBeVisible();
+    }
+    // Two quick moves, so the second starts before the first is saved.
+    await noraPage.getByRole('button', { name: 'Move Socks up' }).click();
+    await noraPage.getByRole('button', { name: 'Move Socks up' }).click();
+    await expect(gifts).toHaveText(['Socks', 'Mug', 'Bird guide']);
+    await noraPage.waitForLoadState('networkidle');
+    await noraPage.reload();
+    await expect(gifts).toHaveText(['Socks', 'Mug', 'Bird guide']);
+
+    await noraPage.getByRole('button', { name: 'Edit Mug' }).click();
+    await checkScreen(noraPage);
+    await noraPage.getByLabel('Name').fill('Tall mug');
+    await noraPage.getByLabel('Link (optional)').fill('https://shop.example/mug');
+    await noraPage.getByRole('button', { name: 'Save changes' }).click();
+    await expect(noraPage.getByRole('button', { name: 'Edit Tall mug' })).toBeFocused();
+    await noraPage.getByRole('button', { name: 'Edit Bird guide' }).click();
+    await noraPage.getByRole('button', { name: 'Remove from list' }).click();
+    await expect(gifts).toHaveText(['Socks', 'Tall mug']);
+    await checkScreen(noraPage);
+  });
+
+  await test.step('someone else sees the list but can’t change it', async () => {
+    await page.goto('/');
+    await page.getByRole('link', { name: party }).click();
+    await expect(page.getByRole('link', { name: `${nora} 2 gifts, none bought` })).toBeVisible();
+    await page.getByRole('link', { name: nora }).click();
+    await expect(page.getByRole('heading', { name: `${nora}’s list` })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 3 })).toHaveText(['Socks', 'Tall mug']);
+    await expect(page.getByRole('button', { name: /Edit|Move|Add/ })).toHaveCount(0);
+    await checkScreen(page);
+  });
+
+  await theirs.close();
+  expect([...problems, ...noraProblems]).toEqual([]);
 });

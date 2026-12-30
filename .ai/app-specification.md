@@ -29,7 +29,7 @@ Surprises are the point of the app. A leak here is a security bug.
 ## Use Cases
 1. **Users:** admins add, deactivate, promote, demote and re-invite users. Nobody can demote, deactivate or re-invite themselves, so there is always at least one active admin. Names are unique, ignoring capitals. Users are deactivated, not deleted.
 2. **Events:** admins create events with a name and date, and choose who may have a list (everyone, or selected users). All active users can view every event. An archived event is read-only until an admin reopens it. Taking away someone's list hides it and keeps their items.
-3. **Lists:** an owner adds, edits, reorders and removes items. An item has a name and description, plus an optional link, price and comment.
+3. **Lists:** an owner adds, edits, reorders and removes items. An item has a name and description, plus an optional link, price and comment. A list holds up to 200 items. Saving an item without changing it doesn't count as an edit.
 4. **Buying:** a user marks another user's item as bought, optionally with the price paid, and can undo it. An item has at most one purchase, enforced by a unique constraint in the database rather than by a check beforehand.
 5. **Changing a bought item:** if the owner edits it, the buyer sees that it changed. If the owner removes it, it vanishes for the owner but the buyer still sees it, marked as removed. The owner gets no hint either way.
 6. **Leaving:** a deactivated user can see nothing and their lists are hidden, but gifts they bought still count as bought.

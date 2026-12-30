@@ -1,4 +1,6 @@
 import { getDatabase } from '@/lib/database/database';
+import type { ItemInput } from '@/lib/itemInput';
+import * as lists from './lists';
 import * as reads from './reads';
 
 /**
@@ -12,6 +14,14 @@ export const registry = {
   getList: (viewerId: string, eventId: string, ownerId: string) =>
     reads.getList(getDatabase(), viewerId, eventId, ownerId),
   getShopping: (viewerId: string) => reads.getShopping(getDatabase(), viewerId),
+
+  addItem: (viewerId: string, eventId: string, input: ItemInput) =>
+    lists.addItem(getDatabase(), viewerId, eventId, input),
+  changeItem: (viewerId: string, itemId: string, input: ItemInput) =>
+    lists.changeItem(getDatabase(), viewerId, itemId, input),
+  removeItem: (viewerId: string, itemId: string) => lists.removeItem(getDatabase(), viewerId, itemId),
+  reorderItems: (viewerId: string, eventId: string, itemIds: string[]) =>
+    lists.reorderItems(getDatabase(), viewerId, eventId, itemIds),
 };
 
 /** Opens the database, applying any new migrations, and confirms that it answers. */
@@ -20,3 +30,4 @@ export async function checkDatabase(): Promise<void> {
 }
 
 export { AccessError } from './access';
+export type { ChangeResult } from './result';

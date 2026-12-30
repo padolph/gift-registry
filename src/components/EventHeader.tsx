@@ -1,6 +1,6 @@
-import Link from 'next/link';
-import { WrappingPaper } from '@/components/WrappingPaper';
+import { WrappingPaper } from './WrappingPaper';
 import type { Wrap } from '@/lib/wraps';
+import { BackLink } from './BackLink';
 
 interface EventHeaderProps {
   wrap: Wrap;
@@ -16,13 +16,8 @@ export function EventHeader({ wrap, title, subtitle, back }: EventHeaderProps) {
         <WrappingPaper wrap={wrap} />
       </div>
       <div className="mx-auto max-w-3xl px-5 pt-3 pb-6 sm:px-8">
-        <Link
-          href={back.href}
-          className="text-accent inline-flex min-h-11 items-center font-semibold underline-offset-4 hover:underline"
-        >
-          {back.label}
-        </Link>
-        <h1 className="text-4xl font-bold tracking-tight">{title}</h1>
+        <BackLink href={back.href}>{back.label}</BackLink>
+        <h1 className="text-4xl font-bold tracking-tight wrap-anywhere">{title}</h1>
         <p className="text-muted mt-1 text-lg">{subtitle}</p>
       </div>
     </>

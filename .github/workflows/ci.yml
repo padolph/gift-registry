@@ -4,8 +4,8 @@ on:
   push:
     branches: ["main"]
     tags: ["v*"]
+  # Every pull request, including one that builds on another.
   pull_request:
-    branches: ["main"]
 
 # Jobs that publish something ask for more below.
 permissions:

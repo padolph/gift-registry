@@ -1,20 +1,22 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { buttonStyles } from '@/components/buttonStyles';
+import { ChangeStatus } from '@/components/ChangeStatus';
+import { TextField } from '@/components/TextField';
+import { useProtectedChange } from '@/components/useProtectedChange';
+import type { ItemInput } from '@/lib/itemInput';
 import { safeLink } from '@/lib/links';
 import type { OwnerItem } from '@/lib/listViews';
 import { PRICE_ERROR } from '@/lib/messages';
 import { parsePrice } from '@/lib/money';
-import { buttonStyles } from './buttonStyles';
-import { TextField } from './TextField';
-
-export type ItemFields = Omit<OwnerItem, 'id'>;
+import type { ChangeResult } from '@/lib/registry';
 
 interface ItemFormProps {
   item?: OwnerItem;
-  onSave: (fields: ItemFields) => void;
-  onCancel: () => void;
-  onRemove?: () => void;
+  onSave: (fields: ItemInput) => Promise<ChangeResult>;
+  onRemove?: () => Promise<ChangeResult>;
+  onClose: () => void;
 }
 
 interface FieldErrors {
@@ -29,7 +31,7 @@ function readText(data: FormData, field: string): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-function validate(data: FormData): { fields: ItemFields } | { errors: FieldErrors } {
+function validate(data: FormData): { fields: ItemInput } | { errors: FieldErrors } {
   const name = readText(data, 'name');
   const description = readText(data, 'description');
   const link = readText(data, 'link') || null;
@@ -45,15 +47,18 @@ function validate(data: FormData): { fields: ItemFields } | { errors: FieldError
   return { fields: { name, description, link, priceCents: price.cents, comment: readText(data, 'comment') || null } };
 }
 
-export function ItemForm({ item, onSave, onCancel, onRemove }: ItemFormProps) {
+export function ItemForm({ item, onSave, onRemove, onClose }: ItemFormProps) {
   const [errors, setErrors] = useState<FieldErrors>({});
+  const change = useProtectedChange();
   const formRef = useRef<HTMLFormElement>(null);
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const result = validate(new FormData(event.currentTarget));
     if ('fields' in result) {
-      onSave(result.fields);
+      const { fields } = result;
+      setErrors({});
+      void change.run({ change: () => onSave(fields), onSuccess: onClose });
       return;
     }
     setErrors(result.errors);
@@ -77,15 +82,21 @@ export function ItemForm({ item, onSave, onCancel, onRemove }: ItemFormProps) {
         />
       </div>
       <TextField label="Comment (optional)" name="comment" maxLength={500} defaultValue={item?.comment ?? ''} />
+      <ChangeStatus change={change} />
       <div className="flex flex-wrap gap-2">
-        <button type="submit" className={buttonStyles.primary}>
+        <button type="submit" disabled={change.busy} className={buttonStyles.primary}>
           {item ? 'Save changes' : 'Add to list'}
         </button>
-        <button type="button" className={buttonStyles.secondary} onClick={onCancel}>
+        <button type="button" className={buttonStyles.secondary} onClick={onClose}>
           Cancel
         </button>
         {onRemove && (
-          <button type="button" className={`${buttonStyles.danger} sm:ml-auto`} onClick={onRemove}>
+          <button
+            type="button"
+            disabled={change.busy}
+            className={`${buttonStyles.danger} sm:ml-auto`}
+            onClick={() => change.run({ change: onRemove, onSuccess: onClose })}
+          >
             Remove from list
           </button>
         )}
