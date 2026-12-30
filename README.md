@@ -2,10 +2,7 @@
 
 A private, invite-only gift registry for families. Everyone keeps a list, everyone else can mark what they've bought, and nobody spoils the surprise.
 
-> [!NOTE]
-> This project is in early development. The features below are planned and not all of them work yet.
-
-## Planned features
+## Features
 
 - **Lists for every occasion:** an event for the whole family or for one person's birthday.
 - **No duplicate gifts:** others can see what's been bought. The list's owner never can, and nobody sees who bought it or for how much.
@@ -28,6 +25,18 @@ docker compose up -d
 ```
 
 Caddy gets a Let's Encrypt certificate and renews it.
+
+### At home, without opening any ports
+
+You can use a [Cloudflare Tunnel](https://developers.cloudflare.com/tunnel/) instead, if your domain's DNS is on Cloudflare. A free account is enough. Cloudflare can read the traffic that passes through it, including gift lists.
+
+1. In the Cloudflare dashboard, create a tunnel and copy its token.
+2. In `.env`, set `SITE_ADDRESS` and remove the `#` from `COMPOSE_FILE` and `TUNNEL_TOKEN`. Paste the token there, and run `chmod 600 .env`.
+3. Run `docker compose up -d`.
+4. Give the tunnel a public hostname that matches `SITE_ADDRESS`, with the service `http://caddy:80`.
+5. Turn on **Always Use HTTPS** for the domain. Leave off anything that adds scripts to pages, such as Rocket Loader and Email Address Obfuscation, because the app blocks them.
+
+### The first admin
 
 Create the first admin with a name of your choice. The command prints a private link that works once. Open it on your phone or computer to create your passkey:
 

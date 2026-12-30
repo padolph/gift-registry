@@ -28,5 +28,10 @@
 		max_size 1MB
 	}
 
-	reverse_proxy app:3000
+	reverse_proxy app:3000 {
+		# Always replaced, so a visitor can't make up an address to dodge the
+		# rate limits. The Compose file says where the real one comes from.
+		header_up X-Forwarded-For {$VISITOR_ADDRESS}
+		header_up X-Forwarded-Proto https
+	}
 }
