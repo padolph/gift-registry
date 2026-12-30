@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/padolph/gift-registry/compare/v0.1.0...v0.2.0) (2026-12-30)
+
+
+### Features
+
+* let two people share spending ([#13](https://github.com/padolph/gift-registry/issues/13)) ([266ebe1](https://github.com/padolph/gift-registry/commit/266ebe17c5600d1e67100379d9ffa69e5534ff6f))
+
 ## 0.1.0 (2026-12-30)
 
 
