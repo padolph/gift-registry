@@ -13,6 +13,9 @@ updates:
         versions: [">= 8.0.0"]
       - dependency-name: "@prisma/*"
         versions: [">= 8.0.0"]
+      # Prisma's SQLite adapter still needs version 12, and both must be the same
+      - dependency-name: "better-sqlite3"
+        versions: [">= 13.0.0"]
       # Match the Node version we run
       - dependency-name: "@types/node"
         versions: [">= 25.0.0"]
