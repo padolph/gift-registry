@@ -1,0 +1,102 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum Role {
+  ADMIN
+  MEMBER
+}
+
+/// Matches WRAPS in src/lib/wraps.ts.
+enum Wrap {
+  confetti
+  pine
+  stripe
+  stars
+}
+
+model User {
+  id        String   @id @default(uuid(7))
+  name      String
+  role      Role     @default(MEMBER)
+  /// Users are deactivated, never deleted, so purchases stay accurate.
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ownedLists EventListOwner[]
+  items      Item[]
+  purchases  Purchase[]
+}
+
+model Event {
+  id              String    @id @default(uuid(7))
+  name            String
+  /// A calendar date, YYYY-MM-DD. It has no time or time zone.
+  date            String
+  wrap            Wrap      @default(confetti)
+  /// When false, only the users in listOwners may have a list.
+  everyoneHasList Boolean   @default(true)
+  archivedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  listOwners EventListOwner[]
+  items      Item[]
+}
+
+model EventListOwner {
+  eventId String
+  userId  String
+  event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user    User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([eventId, userId])
+  @@index([userId])
+}
+
+model Item {
+  id          String    @id @default(uuid(7))
+  eventId     String
+  ownerId     String
+  name        String
+  description String
+  link        String?
+  priceCents  Int?
+  comment     String?
+  position    Int
+  /// Goes up when the owner edits the item. Reordering doesn't count.
+  revision    Int       @default(1)
+  removedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  event    Event     @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  owner    User      @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  purchase Purchase?
+
+  @@index([eventId, ownerId, position])
+  @@index([ownerId])
+}
+
+/// SURPRISE DATA. Read this table only through src/lib/registry.
+model Purchase {
+  id             String   @id @default(uuid(7))
+  /// Unique, so the database itself refuses a second buyer.
+  itemId         String   @unique
+  buyerId        String
+  pricePaidCents Int?
+  /// The item's revision when it was bought, to spot later edits.
+  itemRevision   Int
+  createdAt      DateTime @default(now())
+
+  item  Item @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  buyer User @relation(fields: [buyerId], references: [id], onDelete: Restrict)
+
+  @@index([buyerId])
+}

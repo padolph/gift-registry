@@ -11,6 +11,9 @@ services:
     tmpfs:
       - /tmp
       - /app/.next/cache:uid=1000,gid=1000,mode=0700
+    volumes:
+      # The database. Everything the family has entered is in here.
+      - app-data:/app/data
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     mem_limit: 512m
@@ -49,5 +52,6 @@ networks:
     internal: true
 
 volumes:
+  app-data:
   caddy-data:
   caddy-config:

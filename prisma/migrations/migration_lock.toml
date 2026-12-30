@@ -1,0 +1,2 @@
+# Do not edit. Prisma uses this file to recognize the database type.
+provider = "sqlite"

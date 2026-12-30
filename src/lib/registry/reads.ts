@@ -1,0 +1,200 @@
+import type { Event } from '@/generated/prisma/client';
+import type { Database } from '@/lib/database/database';
+import type {
+  EventDetail,
+  EventListing,
+  EventSummary,
+  ListView,
+  Purchase,
+  PurchaseNotice,
+  ShoppingEvent,
+} from '@/lib/listViews';
+import { AccessError, listOwnersOf, requireActiveUser, requireEvent } from './access';
+
+/**
+ * Everything the app reads about items and purchases comes from this file. Each
+ * function returns only what the viewer may receive, so its result is safe to
+ * send to their browser. See the visibility rules in .ai/app-specification.md.
+ */
+
+/** The fields everyone may see. Nothing here depends on whether an item was bought. */
+const itemFields = {
+  id: true,
+  name: true,
+  description: true,
+  link: true,
+  priceCents: true,
+  comment: true,
+} as const;
+
+const itemOrder = [{ position: 'asc' }, { id: 'asc' }] as const;
+
+function summarize({ id, name, date, wrap, archivedAt }: Event): EventSummary {
+  return { id, name, date, wrap, archived: archivedAt !== null };
+}
+
+export async function listEvents(db: Database, viewerId: string): Promise<EventListing[]> {
+  await requireActiveUser(db, viewerId);
+  const events = await db.event.findMany({
+    include: {
+      listOwners: { where: { user: { active: true } }, select: { user: { select: { name: true } } } },
+    },
+    orderBy: [{ date: 'asc' }, { id: 'asc' }],
+  });
+  return events
+    .map((event) => ({
+      ...summarize(event),
+      listOwners: event.everyoneHasList
+        ? ('everyone' as const)
+        : event.listOwners.map(({ user }) => user.name).sort((a, b) => a.localeCompare(b)),
+    }))
+    .sort((a, b) => Number(a.archived) - Number(b.archived));
+}
+
+export async function getEvent(db: Database, viewerId: string, eventId: string): Promise<EventDetail> {
+  await requireActiveUser(db, viewerId);
+  const event = await requireEvent(db, eventId);
+  const owners = await db.user.findMany({
+    where: listOwnersOf(event),
+    select: { id: true, name: true },
+    orderBy: [{ name: 'asc' }, { id: 'asc' }],
+  });
+
+  const visible = { eventId, removedAt: null };
+  const others = await db.item.findMany({
+    where: { ...visible, ownerId: { not: viewerId } },
+    select: { ownerId: true, purchase: { select: { id: true } } },
+  });
+
+  return {
+    event: summarize(event),
+    myList: owners.some(({ id }) => id === viewerId)
+      ? { itemCount: await db.item.count({ where: { ...visible, ownerId: viewerId } }) }
+      : null,
+    people: owners
+      .filter(({ id }) => id !== viewerId)
+      .map(({ id, name }) => {
+        const items = others.filter((item) => item.ownerId === id);
+        return { id, name, itemCount: items.length, boughtCount: items.filter((item) => item.purchase).length };
+      }),
+  };
+}
+
+export async function getList(db: Database, viewerId: string, eventId: string, ownerId: string): Promise<ListView> {
+  await requireActiveUser(db, viewerId);
+  const event = await requireEvent(db, eventId);
+  const owner = await db.user.findFirst({
+    where: { AND: [{ id: ownerId }, listOwnersOf(event)] },
+    select: { id: true, name: true },
+  });
+  if (!owner) throw new AccessError();
+
+  if (owner.id === viewerId) {
+    // Purchases must never be part of this query.
+    const items = await db.item.findMany({
+      where: { eventId, ownerId, removedAt: null },
+      select: itemFields,
+      orderBy: [...itemOrder],
+    });
+    return { kind: 'owner', event: summarize(event), items };
+  }
+
+  const rows = await db.item.findMany({
+    where: { eventId, ownerId, OR: [{ removedAt: null }, { purchase: { buyerId: viewerId } }] },
+    select: { ...itemFields, revision: true, removedAt: true, purchase: true },
+    orderBy: [...itemOrder],
+  });
+  const items = rows.map(({ revision, removedAt, purchase, ...item }) => ({
+    ...item,
+    purchase: describePurchase(viewerId, { revision, removedAt }, purchase),
+  }));
+  return {
+    kind: 'shopper',
+    event: summarize(event),
+    owner,
+    items,
+    spentCents: sum(items.map((item) => (item.purchase.status === 'bought-by-you' ? item.purchase.pricePaidCents : 0))),
+  };
+}
+
+export async function getShopping(db: Database, viewerId: string): Promise<ShoppingEvent[]> {
+  await requireActiveUser(db, viewerId);
+  const purchases = await db.purchase.findMany({
+    where: { buyerId: viewerId },
+    select: {
+      pricePaidCents: true,
+      itemRevision: true,
+      item: {
+        select: {
+          id: true,
+          name: true,
+          revision: true,
+          removedAt: true,
+          event: true,
+          owner: { select: { id: true, name: true } },
+        },
+      },
+    },
+    orderBy: [
+      { item: { event: { date: 'asc' } } },
+      { item: { eventId: 'asc' } },
+      { item: { owner: { name: 'asc' } } },
+      { item: { ownerId: 'asc' } },
+      { item: { position: 'asc' } },
+    ],
+  });
+
+  const events = Map.groupBy(purchases, ({ item }) => item.event.id);
+  return [...events.values()].map((inEvent) => {
+    const people = [...Map.groupBy(inEvent, ({ item }) => item.owner.id).values()].map((forPerson) => ({
+      ...first(forPerson).item.owner,
+      totalCents: sum(forPerson.map((purchase) => purchase.pricePaidCents)),
+      gifts: forPerson.map(({ item, itemRevision, pricePaidCents }) => ({
+        itemId: item.id,
+        name: item.name,
+        pricePaidCents,
+        notice: noticeFor(item, itemRevision),
+      })),
+    }));
+    return {
+      event: summarize(first(inEvent).item.event),
+      totalCents: sum(people.map((person) => person.totalCents)),
+      people,
+    };
+  });
+}
+
+interface ItemState {
+  revision: number;
+  removedAt: Date | null;
+}
+
+function describePurchase(
+  viewerId: string,
+  item: ItemState,
+  purchase: { buyerId: string; pricePaidCents: number | null; itemRevision: number } | null,
+): Purchase {
+  if (!purchase) return { status: 'available' };
+  if (purchase.buyerId !== viewerId) return { status: 'bought-by-someone-else' };
+  return {
+    status: 'bought-by-you',
+    pricePaidCents: purchase.pricePaidCents,
+    notice: noticeFor(item, purchase.itemRevision),
+  };
+}
+
+function noticeFor(item: ItemState, boughtRevision: number): PurchaseNotice {
+  if (item.removedAt) return 'removed';
+  return item.revision > boughtRevision ? 'changed' : null;
+}
+
+function sum(amounts: (number | null)[]): number {
+  return amounts.reduce<number>((total, amount) => total + (amount ?? 0), 0);
+}
+
+/** Groups are never empty, but the type system can't know that. */
+function first<T>(group: T[]): T {
+  const [item] = group;
+  if (item === undefined) throw new Error('Empty group');
+  return item;
+}

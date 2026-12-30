@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 /** Set BASE_URL to test a running deployment instead of a local build. */
@@ -24,7 +25,12 @@ export default defineConfig({
     : {
         // The same standalone server that the Docker image runs.
         command: 'npm run start',
-        env: { PORT: '3100', HOSTNAME: 'localhost', DESIGN_PREVIEW: '1' },
+        env: {
+          PORT: '3100',
+          HOSTNAME: 'localhost',
+          DESIGN_PREVIEW: '1',
+          DATABASE_PATH: path.resolve('test-results/e2e.db'),
+        },
         url: 'http://localhost:3100/api/health',
       },
 });

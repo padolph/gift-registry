@@ -32,21 +32,25 @@ Surprises are the point of the app. A leak here is a security bug.
 3. **Lists:** an owner adds, edits, reorders and removes items. An item has a name and description, plus an optional link, price and comment.
 4. **Buying:** a user marks another user's item as bought, optionally with the price paid, and can undo it. An item has at most one purchase, enforced by a unique constraint in the database rather than by a check beforehand.
 5. **Changing a bought item:** if the owner edits it, the buyer sees that it changed. If the owner removes it, it vanishes for the owner but the buyer still sees it, marked as removed. The owner gets no hint either way.
-6. **Totals:** a buyer sees what they spent per person and per event. Nobody else does.
-7. **Backup:** an admin downloads a single file encrypted with a passphrase. The server also keeps nightly copies.
-8. **Restore:** the file is validated before anything changes, a safety copy of the current data is saved, all data is replaced, and everyone is signed out.
+6. **Leaving:** a deactivated user can see nothing and their lists are hidden, but gifts they bought still count as bought.
+7. **Totals:** a buyer sees what they spent per person and per event. Nobody else does.
+8. **Backup:** an admin downloads a single file encrypted with a passphrase. The server also keeps nightly copies.
+9. **Restore:** the file is validated before anything changes, a safety copy of the current data is saved, all data is replaced, and everyone is signed out.
 
 ## Sign-in Rules
 * No public sign-up. An admin creates the user and shares a one-time invite link outside the app.
 * Invite links expire after 72 hours, work once, and are stored only as hashes.
-* Passkeys are the main method, with user verification required. The fallback is a password of at least 15 characters **and** an authenticator app; a password alone never grants access.
-* A new invite for an existing user replaces their credentials and ends their sessions.
+* Passkeys are the only way to sign in, with user verification required. There are no passwords or codes to steal, reset or phish.
+* Each user can add several passkeys, and the app encourages a second one after the first sign-in.
+* A new invite for an existing user replaces their passkeys and ends their sessions. This is also how someone who lost their device gets back in.
 * Backup, restore and user management require a recent sign-in.
 * A command-line recovery tool issues an invite if every admin is locked out.
 * An audit log records sign-ins and admin actions. It never records purchases.
 
 ## Data Rules
 * Store money as whole cents in integers. Never use floating point for money.
+* Store event dates as calendar dates (`YYYY-MM-DD`), never as moments in time.
+* Removing an item only marks it as removed, whether or not it was bought, so both cases behave the same.
 * Links must be `http` or `https`. The server never fetches a user-supplied link.
 
 ## Out of Scope for Version 1

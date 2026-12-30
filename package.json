@@ -9,16 +9,23 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
-    "postbuild": "cp -R .next/static .next/standalone/.next/",
+    "build": "prisma generate && next build",
+    "postbuild": "cp -R .next/static .next/standalone/.next/ && mkdir -p .next/standalone/prisma && cp -R prisma/migrations .next/standalone/prisma/",
     "start": "node .next/standalone/server.js",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "jest",
     "test:watch": "jest --watch",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "db:generate": "prisma generate",
+    "db:migration": "node scripts/new-migration.mjs",
+    "db:check": "prisma migrate diff --from-migrations prisma/migrations --to-schema prisma/schema.prisma --exit-code",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
+    "@prisma/adapter-better-sqlite3": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "better-sqlite3": "^12.11.1",
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
@@ -31,6 +38,7 @@
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
+    "@types/better-sqlite3": "^9.6.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
@@ -40,11 +48,12 @@
     "eslint-plugin-security": "^4.2.1",
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
+    "prisma": "7.10.1",
     "tailwindcss": "^4.3.5",
     "ts-node": "^10.9.2",
     "typescript": "^6.0.3"
   },
-  "overrides-comment": "Fixes advisories in test tooling only (glob, minimatch, parse5). Production dependencies have none.",
+  "overrides-comment": "Fixes advisories in development tools only (glob, minimatch, parse5, effect, mysql2). Production dependencies have none.",
   "overrides": {
     "@jest/reporters": {
       "glob": "^14.0.6"
@@ -64,9 +73,18 @@
     },
     "@types/jsdom": {
       "parse5": "^8.1.1"
+    },
+    "@prisma/config": {
+      "effect": "^3.22.1"
+    },
+    "prisma": {
+      "mysql2": "^3.24.7"
     }
   },
   "allowScripts": {
-    "@parcel/watcher": false
+    "@parcel/watcher": false,
+    "better-sqlite3@12.11.1": true,
+    "prisma@7.10.1": true,
+    "@prisma/engines@7.10.1": true
   }
 }
