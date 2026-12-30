@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page, type Request } from '@playwright/test';
+import { version } from '../package.json';
 import { checkScreen, watchForProblems } from './checkScreen';
 import { addDevice, addEvent, addGift, addPerson, createAdminLink, join, openList } from './devices';
 
@@ -39,6 +40,7 @@ async function everythingSentTo(person: Page, addresses: string[]): Promise<stri
 test('the sign-in and broken-link screens are accessible', async ({ page }) => {
   const problems = watchForProblems(page);
   await page.goto('/sign-in');
+  expect(await page.content()).not.toContain(version);
   await checkScreen(page);
   await page.goto('/invite#not-a-real-link');
   await expect(page.getByRole('heading', { name: 'This link doesn’t work' })).toBeVisible();
