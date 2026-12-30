@@ -28,10 +28,13 @@ export default defineConfig({
     { name: 'setup', testMatch: 'family.setup.ts', use: chrome },
     {
       name: 'desktop',
+      testIgnore: 'restore.spec.ts',
       dependencies: ['setup'],
       use: chrome,
     },
-    { name: 'phone', dependencies: ['setup'], use: { ...devices['iPhone 15'] } },
+    { name: 'phone', testIgnore: 'restore.spec.ts', dependencies: ['setup'], use: { ...devices['iPhone 15'] } },
+    // Restoring signs everyone out, so it has to wait for the other tests.
+    { name: 'restore', testMatch: 'restore.spec.ts', dependencies: ['desktop', 'phone'], use: chrome },
   ],
   webServer: externalUrl
     ? undefined

@@ -34,8 +34,8 @@ Surprises are the point of the app. A leak here is a security bug.
 5. **Changing a bought item:** if the owner edits it, the buyer sees that it changed. If the owner removes it, it vanishes for the owner but the buyer still sees it, marked as removed. The owner gets no hint either way.
 6. **Leaving:** a deactivated user can see nothing and their lists are hidden, but gifts they bought still count as bought.
 7. **Totals:** a buyer sees what they spent per person and per event. Nobody else does.
-8. **Backup:** an admin downloads a single file encrypted with a passphrase. The server also keeps nightly copies.
-9. **Restore:** the file is validated before anything changes, a safety copy of the current data is saved, all data is replaced, and everyone is signed out.
+8. **Backup:** an admin downloads a single file encrypted with a passphrase of at least 12 characters. The server also makes a copy each day and keeps the last 14. Backups never contain sessions, sign-in challenges or invite links.
+9. **Restore:** an admin restores a file or one of the server's copies. The app first shows when it was made and how many people and events it has, and never anything about purchases. It must be undamaged, match the app's database exactly and have an active admin. A safety copy of the current data is saved (the last 5 are kept), all data is replaced in one transaction, and everyone is signed out.
 
 ## Sign-in Rules
 * No public sign-up. An admin creates the user and shares a one-time invite link outside the app.

@@ -77,6 +77,7 @@ jobs:
           test "$(docker compose exec -T app sha256sum data/auth-secret)" = "$secret"
           test "$(docker compose exec -T app stat -c %a /app/data/auth-secret)" = 600
           test "$(docker compose exec -T app stat -c %a /app/data)" = 700
+          docker compose exec -T app ls data/backups | grep --quiet '^nightly-'
           if docker compose exec -T app test -e node_modules/prisma; then echo "The Prisma tool is in the image"; exit 1; fi
       - run: npm run test:e2e
         env:

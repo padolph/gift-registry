@@ -57,6 +57,11 @@ export async function requireAdminViewer(): Promise<Viewer> {
   return viewer;
 }
 
+/** The address of this site, for telling its own requests from another site's. */
+export function siteOrigin(): string {
+  return readSiteUrl(process.env);
+}
+
 /** The private link that holds an invite token. */
 export function inviteLink(token: string): string {
   return `${readSiteUrl(process.env)}/invite#${token}`;
