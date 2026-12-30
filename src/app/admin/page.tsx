@@ -94,6 +94,14 @@ export default async function AdminHomePage() {
             ))}
           </ul>
         </Section>
+        <section aria-labelledby="backup" className="mt-6">
+          <h2 id="backup" className="text-2xl font-bold tracking-tight">
+            Backup
+          </h2>
+          <ul className="mt-1">
+            <Row href="/admin/backup" title="Back up or restore" detail="Download everything in one encrypted file" />
+          </ul>
+        </section>
       </div>
     </AppShell>
   );

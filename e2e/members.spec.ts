@@ -6,9 +6,9 @@ import { addDevice, addEvent, addGift, addPerson, createAdminLink, join, openLis
 test.describe.configure({ mode: 'serial' });
 
 /** Text from inside the protected pages. Their fixed titles are not secret. */
-const PROTECTED = /Coming up|Passkeys|>People<|Sam|Add and create a link|Wrapping paper|listOwnerIds|Only you can see/;
+const PROTECTED = /Coming up|Passkeys|>People<|Sam|Add and create a link|Wrapping paper|listOwnerIds|Download a backup|Only you can see/;
 
-for (const address of ['/', '/account', '/admin', '/admin/people/new', '/admin/events/new', '/events/x', '/events/x/lists/y', '/shopping']) {
+for (const address of ['/', '/account', '/admin', '/admin/people/new', '/admin/events/new', '/admin/backup', '/events/x', '/events/x/lists/y', '/shopping']) {
   test(`${address} sends a stranger to sign in, without any content`, async ({ page, request }) => {
     const response = await request.get(address, { maxRedirects: 0 });
     expect(response.status()).toBe(307);
@@ -173,7 +173,7 @@ test('an admin adds an event and a person, who joins and later loses access', as
     await expect(theirPage.getByRole('link', { name: 'Admin' })).toHaveCount(0);
     expect(theirProblems).toEqual([]);
 
-    for (const address of ['/admin', '/admin/people/new', '/admin/events/new', '/events/x', '/events/x/lists/y']) {
+    for (const address of ['/admin', '/admin/people/new', '/admin/events/new', '/admin/backup', '/events/x', '/events/x/lists/y']) {
       const response = await theirs.request.get(address);
       expect(response.status()).toBe(404);
       expect(await response.text()).not.toMatch(PROTECTED);

@@ -46,6 +46,7 @@ test('add a family', async ({ browser }) => {
       '/admin',
       '/admin/people/new',
       '/admin/events/new',
+      '/admin/backup',
       noraList.replace(/^\/events\/([^/]+)\/.*/, '/admin/events/$1'),
       noraList.replace(/.*\/lists\//, '/admin/people/'),
     ],

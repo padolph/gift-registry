@@ -10,7 +10,13 @@
 		-Server
 	}
 
-	request_body {
+	# Only a backup being restored needs to be large.
+	@backup path /api/backup/*
+	@other not path /api/backup/*
+	request_body @backup {
+		max_size 26MB
+	}
+	request_body @other {
 		max_size 1MB
 	}
 

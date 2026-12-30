@@ -14,6 +14,7 @@
 * **Titles Are Public:** Next.js sends a page's `metadata` even when the page refuses to load. Never put the name of a person, event or gift in a title or description.
 * **Admin Pages and Actions:** Start with `requireAdminViewer()` instead, and make changes through `admin` from `@/lib/admin`, which checks the role again in the same transaction.
 * **Who Is Signed In:** Start every protected page and action with `requireViewer()` from `@/lib/auth`, and pass the ID it returns to `registry`. Never take a user ID from a form or an address.
+* **Route Handlers:** Next.js protects Server Actions from other sites, but not route handlers. A route that changes something must compare the `Origin` header with `siteOrigin()` first, as `src/app/api/backup` does.
 * **Result Shape:** Actions return `{ success: true, ... }` or `{ success: false, error }`.
 
 ## Security Headers

@@ -28,6 +28,7 @@ npm-debug.log*
 *.db-journal
 *.db-shm
 *.db-wal
+*.backup
 /local-data/
 /backups/
 *.giftbackup

@@ -3,7 +3,8 @@ import type { Queryable } from '@/lib/database/database';
 
 interface AuditRecord {
   action: AuditAction;
-  actorId: string;
+  /** Missing only if a restore removed the person who did it. */
+  actorId?: string;
   /** Whose account it affected, if any. */
   subjectId?: string;
   /** Which event it affected, if any. */

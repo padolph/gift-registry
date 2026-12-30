@@ -39,6 +39,16 @@ Then use the Admin page to add your family and send each person their own link.
 
 If an admin ever loses every device, run the same command with their name. It turns off their old passkeys and prints a new link.
 
+## Backups
+
+On the Admin page, an admin can download everything as one encrypted file and restore it later, on the same server or a new one. Keep the file and its passphrase somewhere other than the server. If you move to a new server, keep the same address, because passkeys only work on the address where they were made.
+
+On a new server, create an admin with `admin-link.mjs` as above, sign in and restore the file. Everyone's passkeys then work as before.
+
+The server also makes a copy every day and keeps the last 14, which helps with mistakes but not with a lost server. These copies are not encrypted, so protect the server's disk.
+
+## Trying it out
+
 To try the current source on your own computer, set `SITE_ADDRESS=localhost` and run the command below. Your browser will warn about the certificate, because it comes from a local authority.
 
 ```bash

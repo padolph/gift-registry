@@ -39,7 +39,7 @@ jobs:
     timeout-minutes: 20
     env:
       SITE_ADDRESS: localhost
-      COMPOSE_FILE: docker-compose.yml:docker-compose.build.yml
+      COMPOSE_FILE: docker-compose.yml:docker-compose.build.yml:docker-compose.ci.yml
     steps:
       - uses: actions/checkout@v7
         with:
@@ -50,6 +50,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
+      - name: Show what already uses the web ports
+        run: sudo ss -ltnp 'sport = :80 or sport = :443'
       - name: Build and start the app
         run: docker compose up --build --detach --wait --wait-timeout 180
       - name: Check HTTPS and the redirect to it
@@ -77,6 +79,7 @@ jobs:
           test "$(docker compose exec -T app sha256sum data/auth-secret)" = "$secret"
           test "$(docker compose exec -T app stat -c %a /app/data/auth-secret)" = 600
           test "$(docker compose exec -T app stat -c %a /app/data)" = 700
+          docker compose exec -T app ls data/backups | grep --quiet '^nightly-'
           if docker compose exec -T app test -e node_modules/prisma; then echo "The Prisma tool is in the image"; exit 1; fi
       - run: npm run test:e2e
         env:
