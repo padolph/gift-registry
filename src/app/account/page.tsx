@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { AppShell } from '@/components/AppShell';
 import { SignOutButton } from '@/components/SignOutButton';
 import { listPasskeys, requireViewer } from '@/lib/auth';
-import { nav } from '@/lib/navigation';
+import { navFor } from '@/lib/navigation';
 import { OtherDevices } from './OtherDevices';
 import { PasskeyManager } from './PasskeyManager';
 
@@ -14,7 +14,7 @@ export default async function AccountPage() {
   const viewer = await requireViewer();
   const passkeys = await listPasskeys(viewer);
   return (
-    <AppShell nav={nav} current="/account">
+    <AppShell nav={navFor(viewer)} current="/account">
       <div className="mx-auto max-w-3xl px-5 sm:px-8">
         <h1 className="pt-4 text-4xl font-bold tracking-tight">{viewer.name}</h1>
 

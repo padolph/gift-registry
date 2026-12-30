@@ -65,7 +65,7 @@ export function createAuth(db: Database, { siteUrl, secret }: AuthSettings) {
               if (!(await claimInvite(db, ctx.getCookie(INVITE_COOKIE), user.id))) throw inviteNotValid();
               ctx.setCookie(INVITE_COOKIE, '', { path: '/', maxAge: 0 });
             }
-            await recordAudit(db, { action: context === 'invite' ? 'INVITE_USED' : 'PASSKEY_ADDED', subjectId: user.id });
+            await recordAudit(db, { action: context === 'invite' ? 'INVITE_USED' : 'PASSKEY_ADDED', actorId: user.id, subjectId: user.id });
             return {
               userId: user.id,
               name:
@@ -119,7 +119,7 @@ export function createAuth(db: Database, { siteUrl, secret }: AuthSettings) {
             if (!user) throw new APIError('FORBIDDEN', { code: 'NOT_ACTIVE', message: 'This account is turned off.' });
           },
           after: async (session, ctx) => {
-            await recordAudit(db, { action: 'SIGNED_IN', subjectId: session.userId });
+            await recordAudit(db, { action: 'SIGNED_IN', actorId: session.userId, subjectId: session.userId });
             if (!ctx) return;
             // Signing in again replaces this browser's old session.
             const { name } = ctx.context.authCookies.sessionToken;

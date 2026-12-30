@@ -29,6 +29,16 @@ enum AuditAction {
   PASSKEY_ADDED
   PASSKEY_REMOVED
   OTHER_DEVICES_SIGNED_OUT
+  PERSON_ADDED
+  PERSON_RENAMED
+  PERSON_TURNED_OFF
+  PERSON_TURNED_ON
+  ADMIN_GRANTED
+  ADMIN_REMOVED
+  EVENT_ADDED
+  EVENT_CHANGED
+  EVENT_ARCHIVED
+  EVENT_REOPENED
 }
 
 model User {
@@ -69,8 +79,9 @@ model Event {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
-  listOwners EventListOwner[]
-  items      Item[]
+  listOwners   EventListOwner[]
+  items        Item[]
+  auditEntries AuditEntry[]
 }
 
 model EventListOwner {
@@ -212,14 +223,19 @@ model AuditEntry {
   action    AuditAction
   /// Who did it. Empty when it was done from the server's command line.
   actorId   String?
-  /// Whose account it affected.
-  subjectId String
+  /// Whose account it affected, if any.
+  subjectId String?
+  /// Which event it affected, if any.
+  eventId   String?
   createdAt DateTime    @default(now())
 
   actor   User? @relation("actor", fields: [actorId], references: [id], onDelete: Restrict)
-  subject User  @relation("subject", fields: [subjectId], references: [id], onDelete: Restrict)
+  subject User? @relation("subject", fields: [subjectId], references: [id], onDelete: Restrict)
+
+  event Event? @relation(fields: [eventId], references: [id], onDelete: Restrict)
 
   @@index([createdAt])
   @@index([actorId])
   @@index([subjectId])
+  @@index([eventId])
 }

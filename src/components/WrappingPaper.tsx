@@ -3,9 +3,11 @@ import type { Wrap } from '@/lib/wraps';
 
 interface WrappingPaperProps {
   wrap: Wrap;
+  /** Leave the ribbon off for a small sample of the paper. */
+  ribbon?: boolean;
 }
 
-function Motif({ wrap }: WrappingPaperProps) {
+function Motif({ wrap }: Pick<WrappingPaperProps, 'wrap'>) {
   switch (wrap) {
     case 'confetti':
       return (
@@ -48,21 +50,9 @@ function Motif({ wrap }: WrappingPaperProps) {
   }
 }
 
-/**
- * Wrapping paper with a ribbon and bow, filling its positioned parent. Drawn with
- * SVG attributes because the security policy blocks inline styles.
- */
-export function WrappingPaper({ wrap }: WrappingPaperProps) {
-  const patternId = `paper-${useId()}`;
+function Ribbon() {
   return (
-    <svg aria-hidden="true" className="absolute inset-0 size-full">
-      <pattern id={patternId} width="72" height="72" patternUnits="userSpaceOnUse"
-        patternTransform={wrap === 'stripe' ? 'rotate(-45)' : undefined}>
-        <Motif wrap={wrap} />
-      </pattern>
-      <rect width="100%" height="100%" fill="var(--paper)" />
-      <rect width="100%" height="100%" fill={`url(#${patternId})`} />
-
+    <>
       {/* Percentages place the ribbon, and nested drawings keep the bow's shape. */}
       <svg x="76%" y="0" width="1" height="100%" overflow="visible">
         <rect x="-15" width="30" height="100%" fill="var(--ribbon)" />
@@ -82,6 +72,26 @@ export function WrappingPaper({ wrap }: WrappingPaperProps) {
         <rect x="-13" y="-14" width="26" height="27" rx="9" fill="var(--ribbon)" />
         <path d="M5-13h1a8 8 0 0 1 7 8v10a8 8 0 0 1-7 8H5z" fill="var(--ribbon-shade)" />
       </svg>
+    </>
+  );
+}
+
+/**
+ * Wrapping paper with a ribbon and bow, filling its positioned parent. Drawn with
+ * SVG attributes because the security policy blocks inline styles.
+ */
+export function WrappingPaper({ wrap, ribbon = true }: WrappingPaperProps) {
+  const patternId = `paper-${useId()}`;
+  return (
+    <svg aria-hidden="true" className="absolute inset-0 size-full">
+      <pattern id={patternId} width="72" height="72" patternUnits="userSpaceOnUse"
+        patternTransform={wrap === 'stripe' ? 'rotate(-45)' : undefined}>
+        <Motif wrap={wrap} />
+      </pattern>
+      <rect width="100%" height="100%" fill="var(--paper)" />
+      <rect width="100%" height="100%" fill={`url(#${patternId})`} />
+
+      {ribbon && <Ribbon />}
     </svg>
   );
 }

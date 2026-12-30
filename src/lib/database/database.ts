@@ -1,10 +1,13 @@
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3';
-import { PrismaClient } from '@/generated/prisma/client';
+import { PrismaClient, type Prisma } from '@/generated/prisma/client';
 import { migrate } from './migrate';
 
 export type Database = PrismaClient;
+
+/** The database, or a transaction in progress. */
+export type Queryable = Prisma.TransactionClient;
 
 interface OpenOptions {
   /** Receives the text of each query, without its values. */

@@ -1,5 +1,5 @@
 import type { Prisma } from '@/generated/prisma/client';
-import type { Database } from '@/lib/database/database';
+import type { Queryable } from '@/lib/database/database';
 
 /**
  * Thrown when a viewer may not see something, or it doesn't exist. The message is
@@ -12,13 +12,13 @@ export class AccessError extends Error {
   }
 }
 
-export async function requireActiveUser(db: Database, userId: string) {
+export async function requireActiveUser(db: Queryable, userId: string) {
   const user = await db.user.findFirst({ where: { id: userId, active: true }, select: { id: true, name: true } });
   if (!user) throw new AccessError();
   return user;
 }
 
-export async function requireEvent(db: Database, eventId: string) {
+export async function requireEvent(db: Queryable, eventId: string) {
   const event = await db.event.findUnique({ where: { id: eventId } });
   if (!event) throw new AccessError();
   return event;

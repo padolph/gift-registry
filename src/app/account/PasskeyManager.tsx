@@ -3,9 +3,10 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { buttonStyles } from '@/components/buttonStyles';
-import { ErrorNote } from '@/components/ErrorNote';
+import { ChangeStatus } from '@/components/ChangeStatus';
 import { Icon } from '@/components/Icon';
-import { createPasskey, signInWithPasskey, type PasskeyResult } from '@/lib/passkeyClient';
+import { useProtectedChange } from '@/components/useProtectedChange';
+import { createPasskey } from '@/lib/passkeyClient';
 import { removePasskeyAction } from './actions';
 
 export interface PasskeyRow {
@@ -21,22 +22,11 @@ interface PasskeyManagerProps {
 
 export function PasskeyManager({ passkeys }: PasskeyManagerProps) {
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [mustConfirm, setMustConfirm] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
+  const change = useProtectedChange();
+  const { busy, mustConfirm, run } = change;
 
-  async function run(change: () => Promise<PasskeyResult>) {
-    setBusy(true);
-    setError(null);
-    const result = await change();
-    setBusy(false);
-    if (!result.success) {
-      setMustConfirm(result.code === 'SIGN_IN_AGAIN');
-      setError(result.error);
-      return;
-    }
-    setMustConfirm(false);
+  function finish() {
     setRemoving(null);
     router.refresh();
   }
@@ -68,7 +58,7 @@ export function PasskeyManager({ passkeys }: PasskeyManagerProps) {
                 <div className="mt-2 flex gap-2">
                   <button
                     type="button"
-                    onClick={() => run(() => removePasskeyAction(id))}
+                    onClick={() => run({ change: () => removePasskeyAction(id), onSuccess: finish })}
                     disabled={busy}
                     className={buttonStyles.danger}
                   >
@@ -84,13 +74,14 @@ export function PasskeyManager({ passkeys }: PasskeyManagerProps) {
         ))}
       </ul>
       <div className="mt-3 grid justify-items-start gap-3">
-        <ErrorNote>{error}</ErrorNote>
-        {mustConfirm ? (
-          <button type="button" onClick={() => run(signInWithPasskey)} disabled={busy} className={buttonStyles.primary}>
-            Confirm it’s you
-          </button>
-        ) : (
-          <button type="button" onClick={() => run(() => createPasskey())} disabled={busy} className={buttonStyles.primary}>
+        <ChangeStatus change={change} />
+        {!mustConfirm && (
+          <button
+            type="button"
+            onClick={() => run({ change: () => createPasskey(), onSuccess: finish, repeatAfterConfirming: false })}
+            disabled={busy}
+            className={buttonStyles.primary}
+          >
             <Icon name="plus" /> Add a passkey
           </button>
         )}

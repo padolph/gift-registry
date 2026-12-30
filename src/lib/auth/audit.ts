@@ -1,15 +1,16 @@
 import type { AuditAction } from '@/generated/prisma/enums';
-import type { Database } from '@/lib/database/database';
+import type { Queryable } from '@/lib/database/database';
 
 interface AuditRecord {
   action: AuditAction;
-  /** Whose account it affected. */
-  subjectId: string;
-  /** Who did it, when that's someone else. */
-  actorId?: string;
+  actorId: string;
+  /** Whose account it affected, if any. */
+  subjectId?: string;
+  /** Which event it affected, if any. */
+  eventId?: string;
 }
 
 /** Never pass anything about purchases here. */
-export async function recordAudit(db: Database, { action, subjectId, actorId = subjectId }: AuditRecord): Promise<void> {
-  await db.auditEntry.create({ data: { action, subjectId, actorId } });
+export async function recordAudit(db: Queryable, record: AuditRecord): Promise<void> {
+  await db.auditEntry.create({ data: record });
 }
