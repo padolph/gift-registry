@@ -4,3 +4,6 @@ services:
   app:
     image: gift-registry:local
     build: .
+    environment:
+      # Shows the sample screens at /design. Never set this on a real site.
+      DESIGN_PREVIEW: "1"

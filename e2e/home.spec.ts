@@ -21,14 +21,16 @@ test('the page never scrolls sideways', async ({ page }) => {
   expect(overflow).toBe(0);
 });
 
-test('every inline script carries the nonce from the security policy', async ({ request }) => {
-  const response = await request.get('/');
-  const nonce = /'nonce-([^']+)'/.exec(response.headers()['content-security-policy'] ?? '')?.[1];
+test('every inline script carries the nonce from the security policy', async ({ page }) => {
+  const response = await page.goto('/');
+  const nonce = /'nonce-([^']+)'/.exec(response?.headers()['content-security-policy'] ?? '')?.[1];
   expect(nonce).toBeTruthy();
 
-  const scriptTags = (await response.text()).match(/<script\b[^>]*>/g) ?? [];
-  expect(scriptTags.length).toBeGreaterThan(0);
-  for (const tag of scriptTags) expect(tag).toContain(`nonce="${nonce}"`);
+  const nonces = await page.locator('script:not([src])').evaluateAll((scripts) =>
+    scripts.map((script) => (script as HTMLScriptElement).nonce),
+  );
+  expect(nonces.length).toBeGreaterThan(0);
+  expect(new Set(nonces)).toEqual(new Set([nonce]));
 });
 
 test('security headers are present and nothing identifies the framework', async ({ request }) => {
