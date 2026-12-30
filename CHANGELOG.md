@@ -1,0 +1,17 @@
+# Changelog
+
+## 0.1.0 (2026-12-30)
+
+
+### Features
+
+* add buying and private totals ([#8](https://github.com/padolph/gift-registry/issues/8)) ([be0e015](https://github.com/padolph/gift-registry/commit/be0e015cec19d723b5fc69a792c21385b4bbc2ed))
+* add encrypted backup and restore ([#9](https://github.com/padolph/gift-registry/issues/9)) ([0e8b4df](https://github.com/padolph/gift-registry/commit/0e8b4df7a0d75f2a9aa0d8b977bdd2b930542749))
+* add gift lists ([#7](https://github.com/padolph/gift-registry/issues/7)) ([b2d29a4](https://github.com/padolph/gift-registry/commit/b2d29a42c308010d7cb99dc3160b7bf9585dc4a1))
+* add passkey sign-in and invite links ([#5](https://github.com/padolph/gift-registry/issues/5)) ([8ee5a94](https://github.com/padolph/gift-registry/commit/8ee5a9405a00f75bbbdcffba40ad5ed9d60f0960))
+* add the admin screens for people and events ([#6](https://github.com/padolph/gift-registry/issues/6)) ([8ee0b90](https://github.com/padolph/gift-registry/commit/8ee0b90729d23a746674c3ef847ab242fa8a44e9))
+* add the database and visibility rules ([#4](https://github.com/padolph/gift-registry/issues/4)) ([6297685](https://github.com/padolph/gift-registry/commit/6297685407a1bbb37d867578504d97989a4d1329))
+* add the project foundation ([#1](https://github.com/padolph/gift-registry/issues/1)) ([0fa3f8d](https://github.com/padolph/gift-registry/commit/0fa3f8db8fb1b49194f77307214d8cd0d751c8aa))
+* add the visual design and sample screens ([#3](https://github.com/padolph/gift-registry/issues/3)) ([8b91c67](https://github.com/padolph/gift-registry/commit/8b91c67d39188780aa1733311d02f94a6a0ddffb))
+* harden security and accessibility ([#10](https://github.com/padolph/gift-registry/issues/10)) ([a8e55bb](https://github.com/padolph/gift-registry/commit/a8e55bbc0dc9b00338d84869e7b9e667dab4fdce))
+* support Cloudflare Tunnel ([#11](https://github.com/padolph/gift-registry/issues/11)) ([35fd515](https://github.com/padolph/gift-registry/commit/35fd51576b8a8223d8cc4366443ec2af4fbf311f))
