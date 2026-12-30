@@ -1,5 +1,5 @@
 import { AccessError } from '../access';
-import { getEvent, getList, getShopping, listEvents } from '../reads';
+import { getEvent, getList, getPartner, getShopping, listEvents } from '../reads';
 import { createFamily, openTestDatabase, type TestDatabase } from '@/lib/testing/family';
 
 let test: TestDatabase;
@@ -21,6 +21,7 @@ async function ownView(userId: string): Promise<string> {
     holiday.people.filter((person) => person.id === userId),
     await getList(db, userId, 'event-holiday', userId),
     await getShopping(db, userId),
+    await getPartner(db, userId),
   ]);
 }
 
@@ -163,7 +164,8 @@ describe('shopping summary', () => {
     await family.buy('nora-kite', 'user-theo', 1500);
     await family.buy('june-kneeler', 'user-theo', 6200);
     await family.buy('nora-book', 'user-june', 7777);
-    const shopping = await getShopping(test.db, 'user-theo');
+    const { partner, events: shopping } = await getShopping(test.db, 'user-theo');
+    expect(partner).toBeNull();
     expect(shopping.map(({ event, totalCents }) => [event.id, totalCents])).toEqual([
       ['event-birthday', 1500],
       ['event-holiday', 9200],
@@ -174,17 +176,101 @@ describe('shopping summary', () => {
         name: 'Grandma June',
         hasList: true,
         totalCents: 6200,
-        gifts: [{ itemId: 'june-kneeler', name: 'Gift june-kneeler', pricePaidCents: 6200, notice: null }],
+        gifts: [{ itemId: 'june-kneeler', name: 'Gift june-kneeler', byPartner: false, pricePaidCents: 6200, notice: null }],
       },
       {
         id: 'user-nora',
         name: 'Nora',
         hasList: true,
         totalCents: 3000,
-        gifts: [{ itemId: 'nora-mug', name: 'Gift nora-mug', pricePaidCents: 3000, notice: null }],
+        gifts: [{ itemId: 'nora-mug', name: 'Gift nora-mug', byPartner: false, pricePaidCents: 3000, notice: null }],
       },
     ]);
     expect(JSON.stringify(shopping)).not.toContain('7777');
+  });
+});
+
+describe('shared spending', () => {
+  const holidayFor = async (viewerId: string) => {
+    const { events } = await getShopping(test.db, viewerId);
+    return events.find(({ event }) => event.id === 'event-holiday');
+  };
+
+  it('adds up what both people spent on someone else, the same for each of them', async () => {
+    await family.pair('user-dad', 'user-june');
+    await family.buy('nora-mug', 'user-dad', 3000);
+    await family.buy('nora-book', 'user-june', 1234);
+    for (const [viewerId, partner] of [['user-dad', 'Grandma June'], ['user-june', 'Dad']] as const) {
+      expect(await getPartner(test.db, viewerId)).toBe(partner);
+      expect(await getList(test.db, viewerId, 'event-holiday', 'user-nora')).toMatchObject({ partner, spentCents: 4234 });
+      expect(await holidayFor(viewerId)).toMatchObject({ totalCents: 4234, people: [{ name: 'Nora', totalCents: 4234 }] });
+    }
+    const asDad = await holidayFor('user-dad');
+    expect(asDad?.people[0]?.gifts.map(({ itemId, byPartner }) => [itemId, byPartner])).toEqual([
+      ['nora-mug', false],
+      ['nora-book', true],
+    ]);
+  });
+
+  it('shows someone their partner’s gift for them in no way at all', async () => {
+    await family.pair('user-dad', 'user-june');
+    await family.buy('nora-mug', 'user-june', 3000);
+    const before = await ownView('user-dad');
+    expect(before).toContain('3000');
+    await family.buy('dad-skillet', 'user-june', 4321);
+    expect(await ownView('user-dad')).toBe(before);
+    await test.db.item.update({ where: { id: 'dad-skillet' }, data: { revision: { increment: 1 } } });
+    await test.db.purchase.update({ where: { itemId: 'dad-skillet' }, data: { pricePaidCents: null } });
+    expect(await ownView('user-dad')).toBe(before);
+
+    // June still sees it, as only her own.
+    expect((await holidayFor('user-june'))?.people.map(({ name, gifts }) => [name, gifts.length])).toEqual([
+      ['Dad', 1],
+      ['Nora', 1],
+    ]);
+  });
+
+  it('leaves out a whole event when the only gift in it is for you', async () => {
+    await family.pair('user-dad', 'user-june');
+    await family.buy('dad-skillet', 'user-june', 4321);
+    expect((await getShopping(test.db, 'user-dad')).events).toEqual([]);
+  });
+
+  it('shows only your own spending on your partner’s list, and says the same whether or not they were bought anything', async () => {
+    await family.pair('user-dad', 'user-june');
+    expect(await getList(test.db, 'user-dad', 'event-holiday', 'user-june')).toMatchObject({ partner: null, spentCents: 0 });
+    await family.buy('june-kneeler', 'user-dad', 6200);
+    expect(await getList(test.db, 'user-dad', 'event-holiday', 'user-june')).toMatchObject({ partner: null, spentCents: 6200 });
+  });
+
+  it('shows which gifts your partner bought, and still sees one the owner took off the list', async () => {
+    await family.pair('user-dad', 'user-june');
+    await family.buy('nora-mug', 'user-june', 3000);
+    await family.buy('nora-book', 'user-theo', 7777);
+    await test.db.item.update({ where: { id: 'nora-mug' }, data: { removedAt: new Date() } });
+    const list = await getList(test.db, 'user-dad', 'event-holiday', 'user-nora');
+    expect(list.items.map((item) => ('purchase' in item ? item.purchase : null))).toEqual([
+      { status: 'bought-by-partner', pricePaidCents: 3000, notice: 'removed' },
+      { status: 'bought-by-someone-else' },
+      { status: 'available' },
+    ]);
+    expect(JSON.stringify([list, await getShopping(test.db, 'user-dad')])).not.toMatch(/7777|Theo/);
+  });
+
+  it('tells nobody outside the pair anything', async () => {
+    await family.buy('nora-mug', 'user-june', 3000);
+    const view = async (viewerId: string) =>
+      JSON.stringify([await ownView(viewerId), await getList(test.db, viewerId, 'event-holiday', viewerId === 'user-nora' ? 'user-dad' : 'user-nora')]);
+    const before = await Promise.all(['user-theo', 'user-nora'].map(view));
+    await family.pair('user-dad', 'user-june');
+    expect(await Promise.all(['user-theo', 'user-nora'].map(view))).toEqual(before);
+  });
+
+  it('still counts a partner whose account is off', async () => {
+    await family.pair('user-dad', 'user-june');
+    await family.buy('nora-mug', 'user-june', 3000);
+    await test.db.user.update({ where: { id: 'user-june' }, data: { active: false } });
+    expect((await holidayFor('user-dad'))?.totalCents).toBe(3000);
   });
 });
 
@@ -194,6 +280,7 @@ describe('access', () => {
     () => getEvent(test.db, userId, 'event-holiday'),
     () => getList(test.db, userId, 'event-holiday', 'user-nora'),
     () => getShopping(test.db, userId),
+    () => getPartner(test.db, userId),
   ];
 
   it('refuses unknown and deactivated users everywhere', async () => {

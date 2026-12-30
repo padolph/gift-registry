@@ -96,7 +96,7 @@ describe('changing a list', () => {
 });
 
 describe('when a gift has been bought', () => {
-  const notices = async () => (await getShopping(test.db, 'user-theo')).flatMap(({ people }) => people.flatMap(({ gifts }) => gifts.map(({ notice }) => notice)));
+  const notices = async () => (await getShopping(test.db, 'user-theo')).events.flatMap(({ people }) => people.flatMap(({ gifts }) => gifts.map(({ notice }) => notice)));
 
   it('tells the buyer about a real change, but not about saving the same thing or reordering', async () => {
     await family.buy('nora-mug', 'user-theo', 900);

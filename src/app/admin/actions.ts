@@ -46,6 +46,12 @@ export async function setAdminAction(id: string, isAdmin: boolean): Promise<Admi
   return finish(await admin.setAdmin(viewer, idSchema.parse(id), isAdmin === true));
 }
 
+/** A null partner ends the sharing. */
+export async function setPartnerAction(id: string, partnerId: string | null): Promise<AdminResult> {
+  const viewer = await requireAdminViewer();
+  return finish(await admin.setPartner(viewer, idSchema.parse(id), idSchema.nullable().parse(partnerId)));
+}
+
 export async function setActiveAction(id: string, active: boolean): Promise<AdminResult> {
   const viewer = await requireAdminViewer();
   return finish(await admin.setActive(viewer, idSchema.parse(id), active === true));

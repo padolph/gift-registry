@@ -10,6 +10,7 @@ other members mark what they have bought so nobody buys the same gift twice.
 * **Item:** one row on an owner's list.
 * **Purchase:** the record that a user bought an item, with an optional price paid.
 * **Buyer:** the user who made a purchase.
+* **Partner:** the one other user someone shares spending with, such as a spouse.
 
 ## Visibility Rules (CRITICAL)
 Surprises are the point of the app. A leak here is a security bug.
@@ -19,12 +20,14 @@ Surprises are the point of the app. A leak here is a security bug.
 | List owner | Their own items. Never any purchase status, count, timestamp or hint. |
 | Other users | Items, and whether each one is bought. Never the buyer or the price paid. |
 | Buyer | Also their own purchases, prices paid and totals. |
+| Partner of the buyer | Also the buyer's purchases and prices paid, except on gifts for the partner themselves. |
 | Admin | Exactly what they would receive as an ordinary user. Never more. |
 
 1. **Omit, never hide.** Data a viewer may not see must not be in the response at all, including Server Component payloads, Server Action results, error messages and logs.
 2. **One gateway.** Every read of items or purchases goes through the shared visibility module. Pages and actions must not query those tables directly.
 3. **No side channels.** Owners must not be able to infer a purchase from ordering, updated times, counts, error text or a refused edit or delete.
-4. **Prove it.** Any change that touches items or purchases needs a test that checks the raw response for each kind of viewer.
+4. **Partners keep surprises too.** Someone never receives anything about gifts for themselves from their partner's spending: no total, count, missing row or hint that something is left out. Explanations on the screen must read the same whether or not such a gift exists.
+5. **Prove it.** Any change that touches items or purchases needs a test that checks the raw response for each kind of viewer.
 
 ## Use Cases
 1. **Users:** admins add, deactivate, promote, demote and re-invite users. Nobody can demote, deactivate or re-invite themselves, so there is always at least one active admin. Names are unique, ignoring capitals. Users are deactivated, not deleted.
@@ -33,9 +36,10 @@ Surprises are the point of the app. A leak here is a security bug.
 4. **Buying:** a user marks another user's item as bought, optionally with the price paid, and can undo it. An item has at most one purchase, enforced by a unique constraint in the database rather than by a check beforehand.
 5. **Changing a bought item:** if the owner edits it, the buyer sees that it changed. If the owner removes it, it vanishes for the owner but the buyer still sees it, marked as removed. The owner gets no hint either way.
 6. **Leaving:** a deactivated user can see nothing and their lists are hidden, but gifts they bought still count as bought.
-7. **Totals:** a buyer sees what they spent per person and per event. Nobody else does.
-8. **Backup:** an admin downloads a single file encrypted with a passphrase of at least 12 characters. The server also makes a copy each day and keeps the last 14. Backups never contain sessions, sign-in challenges or invite links.
-9. **Restore:** an admin restores a file or one of the server's copies. The app first shows when it was made and how many people and events it has, and never anything about purchases. It must be undamaged, match the app's database exactly and have an active admin. A safety copy of the current data is saved (the last 5 are kept), all data is replaced in one transaction, and everyone is signed out.
+7. **Totals:** a buyer sees what they spent per person and per event. Only their partner does too, under the rules above.
+8. **Shared spending:** an admin can choose one partner for a user, when adding them or later. It works both ways, for every event and for purchases already made, and either pairing can be ended. Totals then add up both people's spending. Both see on their Account page who they share with. Changing it needs a recent sign-in and is in the audit log.
+9. **Backup:** an admin downloads a single file encrypted with a passphrase of at least 12 characters. The server also makes a copy each day and keeps the last 14. Backups never contain sessions, sign-in challenges or invite links.
+10. **Restore:** an admin restores a file or one of the server's copies. The app first shows when it was made and how many people and events it has, and never anything about purchases. It must be undamaged, match the app's database exactly and have an active admin. A safety copy of the current data is saved (the last 5 are kept), all data is replaced in one transaction, and everyone is signed out.
 
 ## Sign-in Rules
 * No public sign-up. An admin creates the user and shares a one-time invite link outside the app.

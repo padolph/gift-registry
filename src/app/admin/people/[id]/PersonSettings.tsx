@@ -5,19 +5,23 @@ import { buttonStyles } from '@/components/buttonStyles';
 import { ChangeStatus } from '@/components/ChangeStatus';
 import { TextField } from '@/components/TextField';
 import { useProtectedChange } from '@/components/useProtectedChange';
-import type { Person } from '@/lib/admin';
-import { createLinkAction, renamePersonAction, setActiveAction, setAdminAction } from '../../actions';
+import type { Person, PersonName } from '@/lib/admin';
+import { createLinkAction, renamePersonAction, setActiveAction, setAdminAction, setPartnerAction } from '../../actions';
 import { InviteLinkCard } from '../InviteLinkCard';
+import { PartnerField, readPartner } from '../PartnerField';
 
 interface PersonSettingsProps {
   person: Person;
+  /** Who they could share spending with, including any current partner. */
+  partners: PersonName[];
   isViewer: boolean;
 }
 
-export function PersonSettings({ person, isViewer }: PersonSettingsProps) {
+export function PersonSettings({ person, partners, isViewer }: PersonSettingsProps) {
   return (
     <div className="grid gap-8">
       <NameForm person={person} />
+      {person.status !== 'off' && partners.length > 0 && <SharingForm person={person} partners={partners} />}
       {isViewer ? (
         <p className="text-muted">
           This is you. To change your own role or turn off your account, ask another admin. Your passkeys are on the
@@ -62,6 +66,37 @@ function NameForm({ person }: SectionProps) {
       {!change.mustConfirm && (
         <button type="submit" disabled={change.busy} className={`${buttonStyles.secondary} justify-self-start`}>
           Save name
+        </button>
+      )}
+      <p role="status" className="empty:hidden">
+        {saved && 'Saved.'}
+      </p>
+    </form>
+  );
+}
+
+function SharingForm({ person, partners }: SectionProps & { partners: PersonName[] }) {
+  const change = useProtectedChange();
+  const [saved, setSaved] = useState(false);
+
+  function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const partnerId = readPartner(new FormData(event.currentTarget));
+    setSaved(false);
+    void change.run({ change: () => setPartnerAction(person.id, partnerId), onSuccess: () => setSaved(true) });
+  }
+
+  return (
+    <form noValidate onSubmit={submit} className="grid grid-cols-1 gap-3">
+      <PartnerField
+        options={partners}
+        current={person.partner}
+        error={change.failure?.field === 'partnerId' ? change.failure.error : undefined}
+      />
+      <ChangeStatus change={change} />
+      {!change.mustConfirm && (
+        <button type="submit" disabled={change.busy} className={`${buttonStyles.secondary} justify-self-start`}>
+          Save sharing
         </button>
       )}
       <p role="status" className="empty:hidden">

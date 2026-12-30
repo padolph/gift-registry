@@ -2,7 +2,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { signInWithPasskey } from '@/lib/passkeyClient';
-import { addPersonAction, createLinkAction, saveEventAction, setActiveAction } from '../actions';
+import { addPersonAction, createLinkAction, saveEventAction, setActiveAction, setPartnerAction } from '../actions';
 import { EventForm } from '../events/EventForm';
 import { PersonSettings } from '../people/[id]/PersonSettings';
 import { AddPersonForm } from '../people/new/AddPersonForm';
@@ -18,10 +18,12 @@ jest.mock('../actions', () => ({
   setActiveAction: jest.fn(),
   setAdminAction: jest.fn(),
   setArchivedAction: jest.fn(),
+  setPartnerAction: jest.fn(),
 }));
 
 const link = 'https://gifts.example.com/invite#abc';
-const nora = { id: 'user-nora', name: 'Nora', isAdmin: false, status: 'joined' as const };
+const nora = { id: 'user-nora', name: 'Nora', isAdmin: false, status: 'joined' as const, partner: null };
+const theo = { id: 'user-theo', name: 'Theo' };
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -32,27 +34,36 @@ describe('AddPersonForm', () => {
       .mockResolvedValueOnce({ success: false, code: 'SIGN_IN_AGAIN', error: 'Confirm it’s you to continue.' })
       .mockResolvedValueOnce({ success: true, link });
     jest.mocked(signInWithPasskey).mockResolvedValue({ success: true });
-    render(<AddPersonForm />);
+    render(<AddPersonForm partners={[]} />);
     await userEvent.type(screen.getByLabelText('Name'), 'Zoe');
     await userEvent.click(screen.getByRole('button', { name: 'Add and create a link' }));
     await userEvent.click(screen.getByRole('button', { name: 'Confirm it’s you' }));
     expect(addPersonAction).toHaveBeenCalledTimes(2);
-    expect(addPersonAction).toHaveBeenLastCalledWith({ name: 'Zoe', isAdmin: false });
+    expect(addPersonAction).toHaveBeenLastCalledWith({ name: 'Zoe', isAdmin: false, partnerId: null });
     expect(screen.getByRole('heading', { name: 'Send this link to Zoe' })).toHaveFocus();
     expect(screen.getByLabelText('Link for Zoe')).toHaveValue(link);
   });
 
   it('shows a taken name next to the field', async () => {
     jest.mocked(addPersonAction).mockResolvedValue({ success: false, field: 'name', error: 'That name is taken.' });
-    render(<AddPersonForm />);
+    render(<AddPersonForm partners={[]} />);
     await userEvent.click(screen.getByRole('button', { name: 'Add and create a link' }));
     expect(screen.getByLabelText('Name')).toHaveAccessibleDescription('That name is taken.');
     expect(screen.getByRole('alert')).toBeEmptyDOMElement();
   });
 
+  it('can pair the new person with someone', async () => {
+    jest.mocked(addPersonAction).mockResolvedValue({ success: true, link });
+    render(<AddPersonForm partners={[theo]} />);
+    await userEvent.type(screen.getByLabelText('Name'), 'Zoe');
+    await userEvent.selectOptions(screen.getByLabelText('Shares spending with'), 'Theo');
+    await userEvent.click(screen.getByRole('button', { name: 'Add and create a link' }));
+    expect(addPersonAction).toHaveBeenCalledWith({ name: 'Zoe', isAdmin: false, partnerId: 'user-theo' });
+  });
+
   it('survives a lost connection', async () => {
     jest.mocked(addPersonAction).mockRejectedValue(new Error('Failed to fetch'));
-    render(<AddPersonForm />);
+    render(<AddPersonForm partners={[]} />);
     await userEvent.click(screen.getByRole('button', { name: 'Add and create a link' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong');
     expect(screen.getByRole('button', { name: 'Add and create a link' })).toBeEnabled();
@@ -62,7 +73,7 @@ describe('AddPersonForm', () => {
 describe('PersonSettings', () => {
   it('warns before signing out someone who has joined', async () => {
     jest.mocked(createLinkAction).mockResolvedValue({ success: true, link });
-    render(<PersonSettings person={nora} isViewer={false} />);
+    render(<PersonSettings person={nora} partners={[]} isViewer={false} />);
     await userEvent.click(screen.getByRole('button', { name: 'Create a new link' }));
     expect(createLinkAction).not.toHaveBeenCalled();
     expect(screen.getByText(/signed out everywhere right away/)).toBeInTheDocument();
@@ -73,21 +84,42 @@ describe('PersonSettings', () => {
 
   it('warns before turning off an account', async () => {
     jest.mocked(setActiveAction).mockResolvedValue({ success: true });
-    render(<PersonSettings person={nora} isViewer={false} />);
+    render(<PersonSettings person={nora} partners={[]} isViewer={false} />);
     await userEvent.click(screen.getByRole('button', { name: 'Turn account off' }));
     expect(setActiveAction).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Turn off Nora’s account' }));
     expect(setActiveAction).toHaveBeenCalledWith('user-nora', false);
   });
 
+  it('starts and ends shared spending', async () => {
+    jest.mocked(setPartnerAction).mockResolvedValue({ success: true });
+    render(<PersonSettings person={{ ...nora, partner: theo }} partners={[theo]} isViewer />);
+    const field = screen.getByLabelText('Shares spending with');
+    expect(field).toHaveDisplayValue('Theo');
+    await userEvent.selectOptions(field, 'Nobody');
+    await userEvent.click(screen.getByRole('button', { name: 'Save sharing' }));
+    expect(setPartnerAction).toHaveBeenLastCalledWith('user-nora', null);
+    await userEvent.selectOptions(field, 'Theo');
+    await userEvent.click(screen.getByRole('button', { name: 'Save sharing' }));
+    expect(setPartnerAction).toHaveBeenLastCalledWith('user-nora', 'user-theo');
+  });
+
+  it('explains a partner that can’t be chosen', async () => {
+    jest.mocked(setPartnerAction).mockResolvedValue({ success: false, field: 'partnerId', error: 'Theo is taken.' });
+    render(<PersonSettings person={nora} partners={[theo]} isViewer={false} />);
+    await userEvent.selectOptions(screen.getByLabelText('Shares spending with'), 'Theo');
+    await userEvent.click(screen.getByRole('button', { name: 'Save sharing' }));
+    expect(screen.getByLabelText('Shares spending with')).toHaveAccessibleDescription(/Theo is taken\./);
+  });
+
   it('offers no way to lock yourself out', () => {
-    render(<PersonSettings person={nora} isViewer />);
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Save name']);
+    render(<PersonSettings person={nora} partners={[theo]} isViewer />);
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Save name', 'Save sharing']);
   });
 });
 
 describe('EventForm', () => {
-  const people = [nora, { id: 'user-theo', name: 'Theo' }];
+  const people = [nora, theo];
 
   it('adds an event for only the people chosen', async () => {
     jest.mocked(saveEventAction).mockResolvedValue({ success: true });

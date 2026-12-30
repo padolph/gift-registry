@@ -31,9 +31,9 @@ it.each(everyAction)('%s does not pass on made-up input', async (_name, action) 
 
 it('turns a token into a link and sends nothing else back', async () => {
   jest.mocked(admin.addPerson).mockResolvedValue({ success: true, id: 'new', token: 'abc' });
-  expect(await actions.addPersonAction({ name: ' Zoe ', isAdmin: false })).toEqual({
+  expect(await actions.addPersonAction({ name: ' Zoe ', isAdmin: false, partnerId: null })).toEqual({
     success: true,
     link: 'https://gifts.example.com/invite#abc',
   });
-  expect(admin.addPerson).toHaveBeenCalledWith(viewer, { name: 'Zoe', isAdmin: false });
+  expect(admin.addPerson).toHaveBeenCalledWith(viewer, { name: 'Zoe', isAdmin: false, partnerId: null });
 });

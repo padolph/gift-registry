@@ -35,6 +35,8 @@ enum AuditAction {
   PERSON_TURNED_ON
   ADMIN_GRANTED
   ADMIN_REMOVED
+  SHARING_STARTED
+  SHARING_ENDED
   EVENT_ADDED
   EVENT_CHANGED
   EVENT_ARCHIVED
@@ -44,13 +46,15 @@ enum AuditAction {
 }
 
 model User {
-  id        String   @id @default(uuid(7))
-  name      String
-  role      Role     @default(MEMBER)
+  id            String   @id @default(uuid(7))
+  name          String
+  role          Role     @default(MEMBER)
   /// Users are deactivated, never deleted, so purchases stay accurate.
-  active    Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  active        Boolean  @default(true)
+  /// Two people with the same value share their spending. An admin sets it.
+  spendingGroup String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   /// Better Auth expects the next three. This app has no email and never sets them.
   email         String? @unique

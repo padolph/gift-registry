@@ -20,8 +20,8 @@ function row(name: string) {
   if (!item) throw new Error(`No row for ${name}`);
   return within(item);
 }
-const show = (items = [mug, book, socks], archived = false) =>
-  render(<ShopperList ownerName="Nora" items={items} spentCents={1850} archived={archived} />);
+const show = (items = [mug, book, socks], archived = false, partner: string | null = null) =>
+  render(<ShopperList ownerName="Nora" partner={partner} items={items} spentCents={1850} archived={archived} />);
 
 beforeEach(() => {
   for (const action of [buyItemAction, setPricePaidAction, undoPurchaseAction]) {
@@ -54,7 +54,7 @@ describe('ShopperList', () => {
     await user.click(screen.getByRole('button', { name: 'I bought this: Stoneware mug' }));
     // The page also refreshes, which must not hide the explanation.
     rerender(
-      <ShopperList ownerName="Nora" items={[{ ...mug, purchase: { status: 'bought-by-someone-else' } }]} spentCents={0} archived={false} />,
+      <ShopperList ownerName="Nora" partner={null} items={[{ ...mug, purchase: { status: 'bought-by-someone-else' } }]} spentCents={0} archived={false} />,
     );
     expect(row('Stoneware mug').getByText('Someone else already bought this one.')).toHaveRole('alert');
     expect(row('Stoneware mug').getByText('Already bought')).toBeInTheDocument();
@@ -103,6 +103,24 @@ describe('ShopperList', () => {
     ]);
     expect(row('Stoneware mug').getByText('Nora changed this after you bought it.')).toBeInTheDocument();
     expect(row('Bird guide').getByText('Nora took this off the list after you bought it.')).toBeInTheDocument();
+  });
+
+  it('shows combined spending, and what a partner bought without letting you change it', () => {
+    const bought = { status: 'bought-by-partner' as const, notice: null };
+    show(
+      [
+        { ...mug, purchase: { ...bought, pricePaidCents: 1850 } },
+        { ...book, purchase: { ...bought, pricePaidCents: null, notice: 'removed' } },
+      ],
+      false,
+      'Theo',
+    );
+    const total = screen.getByRole('status', { name: 'Spending on Nora by you and Theo' });
+    expect(total).toHaveTextContent('You and Theo have spent on Nora$18.50');
+    expect(row('Stoneware mug').getByText('Theo bought this for $18.50')).toBeInTheDocument();
+    expect(row('Bird guide').getByText('Theo bought this, with no price yet')).toBeInTheDocument();
+    expect(row('Bird guide').getByText('Nora took this off the list after Theo bought it.')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('only shows what happened once the event is archived', () => {

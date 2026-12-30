@@ -4,10 +4,11 @@ import { buyItem, setPricePaid, undoPurchase } from '../purchases';
 import { getEvent, getList, getShopping } from '../reads';
 
 let test: TestDatabase;
+let family: Awaited<ReturnType<typeof createFamily>>;
 
 beforeEach(async () => {
   test = openTestDatabase();
-  await createFamily(test.db);
+  family = await createFamily(test.db);
 });
 afterEach(() => test.close());
 
@@ -48,6 +49,14 @@ describe('buying', () => {
     expect(await buyers()).toEqual([['nora-mug', 'user-theo']]);
     expect(await undoPurchase(test.db, 'user-theo', 'nora-mug')).toEqual({ success: true });
     expect(await buyItem(test.db, 'user-june', 'nora-mug')).toEqual({ success: true });
+  });
+
+  it('lets nobody change what their partner bought', async () => {
+    await family.pair('user-theo', 'user-june');
+    await buyItem(test.db, 'user-theo', 'nora-mug');
+    await expect(undoPurchase(test.db, 'user-june', 'nora-mug')).rejects.toThrow('Not found');
+    await expect(setPricePaid(test.db, 'user-june', 'nora-mug', 5)).rejects.toThrow('Not found');
+    expect(await buyers()).toEqual([['nora-mug', 'user-theo']]);
   });
 
   it('refuses gifts you can’t see', async () => {
@@ -130,12 +139,12 @@ describe('totals', () => {
       await buyItem(test.db, 'user-theo', itemId);
       await setPricePaid(test.db, 'user-theo', itemId, cents);
     }
-    const shopping = await getShopping(test.db, 'user-theo');
+    const { events: shopping } = await getShopping(test.db, 'user-theo');
     expect(shopping.map(({ event, totalCents, people }) => [event.id, totalCents, people.map((p) => [p.name, p.totalCents])])).toEqual([
       ['event-birthday', 99, [['Nora', 99]]],
       ['event-holiday', 1250, [['Grandma June', 250], ['Nora', 1000]]],
     ]);
-    expect(await getShopping(test.db, 'user-june')).toEqual([]);
+    expect(await getShopping(test.db, 'user-june')).toEqual({ partner: null, events: [] });
   });
 
   it('lists archived events last, and says whether each list can still be opened', async () => {
@@ -144,7 +153,7 @@ describe('totals', () => {
     await buyItem(test.db, 'user-theo', 'nora-mug');
     await test.db.event.update({ where: { id: 'event-birthday' }, data: { archivedAt: new Date() } });
     await test.db.user.update({ where: { id: 'user-june' }, data: { active: false } });
-    const shopping = await getShopping(test.db, 'user-theo');
+    const { events: shopping } = await getShopping(test.db, 'user-theo');
     expect(shopping.map(({ event, people }) => [event.id, people.map((p) => [p.name, p.hasList])])).toEqual([
       ['event-holiday', [['Grandma June', false], ['Nora', true]]],
       ['event-birthday', [['Nora', true]]],

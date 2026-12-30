@@ -18,6 +18,16 @@ export async function requireActiveUser(db: Queryable, userId: string) {
   return user;
 }
 
+/** The person someone shares their spending with, if any. */
+export async function findPartner(db: Queryable, userId: string): Promise<{ id: string; name: string } | null> {
+  const user = await db.user.findUnique({ where: { id: userId }, select: { spendingGroup: true } });
+  if (!user?.spendingGroup) return null;
+  return db.user.findFirst({
+    where: { spendingGroup: user.spendingGroup, id: { not: userId } },
+    select: { id: true, name: true },
+  });
+}
+
 export async function requireEvent(db: Queryable, eventId: string) {
   const event = await db.event.findUnique({ where: { id: eventId } });
   if (!event) throw new AccessError();

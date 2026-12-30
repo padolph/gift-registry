@@ -3,6 +3,7 @@ import { AppShell } from '@/components/AppShell';
 import { SignOutButton } from '@/components/SignOutButton';
 import { listPasskeys, requireViewer } from '@/lib/auth';
 import { navFor } from '@/lib/navigation';
+import { registry } from '@/lib/registry';
 import { OtherDevices } from './OtherDevices';
 import { PasskeyManager } from './PasskeyManager';
 
@@ -12,7 +13,7 @@ const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'long' });
 
 export default async function AccountPage() {
   const viewer = await requireViewer();
-  const passkeys = await listPasskeys(viewer);
+  const [passkeys, partner] = await Promise.all([listPasskeys(viewer), registry.getPartner(viewer.id)]);
   return (
     <AppShell nav={navFor(viewer)} current="/account">
       <div className="mx-auto max-w-3xl px-5 sm:px-8">
@@ -39,6 +40,18 @@ export default async function AccountPage() {
             device, open this site there, sign in by scanning the code with your phone, then add a passkey on this page.
           </p>
         </section>
+
+        {partner && (
+          <section aria-labelledby="sharing" className="mt-10">
+            <h2 id="sharing" className="text-2xl font-bold tracking-tight">
+              Shared spending
+            </h2>
+            <p className="text-muted mt-3 wrap-anywhere">
+              You share spending with {partner}. You each see what the other bought for everyone else, and one total for
+              both of you. Gifts for each other always stay secret. An admin can change this.
+            </p>
+          </section>
+        )}
 
         <section aria-labelledby="devices" className="mt-10 grid gap-4">
           <h2 id="devices" className="text-2xl font-bold tracking-tight">

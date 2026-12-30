@@ -5,8 +5,9 @@ A private, invite-only gift registry for families. Everyone keeps a list, everyo
 ## Features
 
 - **Lists for every occasion:** an event for the whole family or for one person's birthday.
-- **No duplicate gifts:** others can see what's been bought. The list's owner never can, and nobody sees who bought it or for how much.
+- **No duplicate gifts:** others can see what's been bought. The list's owner never can, and nobody but the buyer, and anyone they share spending with, sees who bought it or for how much.
 - **Private totals:** see what you've spent on each person.
+- **Shared spending:** a couple can see one total for both of them, without spoiling what they bought each other.
 - **Strong sign-in without another account:** a one-time invite link, then a passkey.
 - **Your data on your server:** encrypted backups in a single file.
 

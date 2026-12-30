@@ -15,6 +15,7 @@ export const registry = {
   getList: (viewerId: string, eventId: string, ownerId: string) =>
     reads.getList(getDatabase(), viewerId, eventId, ownerId),
   getShopping: (viewerId: string) => reads.getShopping(getDatabase(), viewerId),
+  getPartner: (viewerId: string) => reads.getPartner(getDatabase(), viewerId),
 
   addItem: (viewerId: string, eventId: string, input: ItemInput) =>
     lists.addItem(getDatabase(), viewerId, eventId, input),
