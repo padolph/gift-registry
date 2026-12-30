@@ -20,6 +20,8 @@ export type PurchaseNotice = 'changed' | 'removed' | null;
 export type Purchase =
   | { status: 'available' }
   | { status: 'bought-by-someone-else' }
+  /** Only for a viewer who shares spending with the buyer. */
+  | { status: 'bought-by-partner'; pricePaidCents: number | null; notice: PurchaseNotice }
   | { status: 'bought-by-you'; pricePaidCents: number | null; notice: PurchaseNotice };
 
 export interface ShopperItem extends OwnerItem {
@@ -55,9 +57,17 @@ export type ListView =
       event: EventSummary;
       owner: { id: string; name: string };
       items: ShopperItem[];
-      /** What the viewer has paid for this person in this event. */
+      /** Whose spending is added to the viewer's. Null for nobody, and always null on the partner's own list. */
+      partner: string | null;
+      /** What the viewer, and any partner, paid for this person in this event. */
       spentCents: number;
     };
+
+export interface Shopping {
+  /** Whose spending is added to the viewer's, if anyone's. Gifts for the viewer are never part of it. */
+  partner: string | null;
+  events: ShoppingEvent[];
+}
 
 export interface ShoppingEvent {
   event: EventSummary;
@@ -68,6 +78,13 @@ export interface ShoppingEvent {
     /** False if their list was taken away or their account is off, so it can't be opened. */
     hasList: boolean;
     totalCents: number;
-    gifts: { itemId: string; name: string; pricePaidCents: number | null; notice: PurchaseNotice }[];
+    gifts: {
+      itemId: string;
+      name: string;
+      /** False if the viewer bought it. */
+      byPartner: boolean;
+      pricePaidCents: number | null;
+      notice: PurchaseNotice;
+    }[];
   }[];
 }

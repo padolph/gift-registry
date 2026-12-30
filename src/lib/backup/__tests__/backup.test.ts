@@ -101,13 +101,15 @@ describe('the round trip', () => {
     expect(bytes).not.toMatch(/secret-session|secret-invite|secret-challenge/);
   });
 
-  it('accepts a backup from before the latest database change', async () => {
-    const migrations = path.join(process.cwd(), 'prisma', 'migrations');
-    const [first = ''] = readdirSync(migrations).filter((name) => /^\d/.test(name)).sort();
+  const migrations = path.join(process.cwd(), 'prisma', 'migrations');
+  const versions = readdirSync(migrations).filter((name) => /^\d/.test(name)).sort();
+
+  it.each(versions.slice(0, -1))('accepts a backup from when %s was the latest database change', async (latest) => {
+    const applied = versions.slice(0, versions.indexOf(latest) + 1);
     const earlier = path.join(path.dirname(test.path), 'earlier');
-    cpSync(path.join(migrations, first), path.join(earlier, first), { recursive: true });
+    for (const name of applied) cpSync(path.join(migrations, name), path.join(earlier, name), { recursive: true });
     const oldPath = path.join(path.dirname(test.path), 'old.db');
-    expect(migrate(oldPath, earlier)).toEqual([first]);
+    expect(migrate(oldPath, earlier)).toEqual(applied);
     const db = new Database(oldPath);
     db.prepare(`INSERT INTO "User" ("id", "name", "role", "updatedAt") VALUES ('old', 'Old', 'ADMIN', '2026-01-01T00:00:00.000+00:00')`).run();
     db.pragma('journal_mode = DELETE');

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AppShell } from '@/components/AppShell';
+import { RefreshOnReturn } from '@/components/RefreshOnReturn';
 import { requireViewer } from '@/lib/auth';
 import type { PurchaseNotice, ShoppingEvent } from '@/lib/listViews';
 import { formatCents } from '@/lib/money';
@@ -10,31 +11,36 @@ import { registry } from '@/lib/registry';
 export const metadata: Metadata = { title: 'Your shopping – Gift Registry' };
 
 function describeNotice(notice: NonNullable<PurchaseNotice>): string {
-  return notice === 'changed' ? 'Changed since you bought it' : 'Taken off the list since you bought it';
+  return notice === 'changed' ? 'Changed since it was bought' : 'Taken off the list since it was bought';
 }
 
 export default async function ShoppingPage() {
   const viewer = await requireViewer();
-  const shopping = await registry.getShopping(viewer.id);
+  const { partner, events } = await registry.getShopping(viewer.id);
   return (
     <AppShell nav={navFor(viewer)} current="/shopping">
+      {partner && <RefreshOnReturn />}
       <div className="mx-auto max-w-3xl px-5 sm:px-8">
         <h1 className="pt-4 text-4xl font-bold tracking-tight">Your shopping</h1>
-        <p className="text-muted mt-1 text-lg">Only you can see this page.</p>
-        {shopping.length === 0 && (
+        <p className="text-muted mt-1 text-lg wrap-anywhere">
+          {partner
+            ? `What you and ${partner} have spent. Gifts for each other stay secret.`
+            : 'Only you can see this page.'}
+        </p>
+        {events.length === 0 && (
           <p className="text-muted pt-8 text-lg">
             Nothing yet. Open someone’s list and tap “I bought this” to keep track of it here.
           </p>
         )}
-        {shopping.map((entry) => (
-          <EventShopping key={entry.event.id} {...entry} />
+        {events.map((entry) => (
+          <EventShopping key={entry.event.id} partner={partner} {...entry} />
         ))}
       </div>
     </AppShell>
   );
 }
 
-function EventShopping({ event, totalCents, people }: ShoppingEvent) {
+function EventShopping({ partner, event, totalCents, people }: ShoppingEvent & { partner: string | null }) {
   return (
     <section data-wrap={event.wrap} aria-label={event.name} className="pt-8">
       <div className="bg-accent text-on-accent flex items-baseline justify-between gap-4 rounded-2xl px-5 py-4">
@@ -67,6 +73,7 @@ function EventShopping({ event, totalCents, people }: ShoppingEvent) {
                 <li key={gift.itemId} className="flex justify-between gap-4">
                   <span className="min-w-0 wrap-anywhere">
                     {gift.name}
+                    {gift.byPartner && <span className="block text-sm">Bought by {partner}</span>}
                     {gift.notice && <span className="text-foreground block text-sm">{describeNotice(gift.notice)}</span>}
                   </span>
                   <span className="tabular-nums">

@@ -52,7 +52,7 @@ test('the keyboard reaches every control, and the bottom bar never hides it', as
   await page.setViewportSize({ width: 393, height: 600 });
   await visitEveryScreen(page, context, async () => {
     const controls = await page
-      .locator('a[href]:visible, button:enabled:visible, input:enabled:visible')
+      .locator('a[href]:visible, button:enabled:visible, input:enabled:visible, select:enabled:visible')
       .evaluateAll((all) => all.filter((control) => !(control instanceof HTMLInputElement && control.type === 'radio')).length);
     const reached = new Set<string>();
     let first: string | undefined;

@@ -1,7 +1,17 @@
 import type { Viewer } from '@/lib/auth/account';
 import { findInvite } from '@/lib/auth/invites';
 import { createFamily, openTestDatabase, type TestDatabase } from '@/lib/testing/family';
-import { addPerson, createLink, getPerson, listPeople, renamePerson, setActive, setAdmin } from '../people';
+import {
+  addPerson,
+  createLink,
+  getPerson,
+  listAvailablePartners,
+  listPeople,
+  renamePerson,
+  setActive,
+  setAdmin,
+  setPartner,
+} from '../people';
 
 let test: TestDatabase;
 const dad: Viewer = { id: 'user-dad', name: 'Dad', isAdmin: true, sessionId: 's', signedInRecently: true };
@@ -36,10 +46,11 @@ afterEach(() => test.close());
 
 describe('who may manage people', () => {
   const changes: [string, (viewer: Viewer) => Promise<unknown>][] = [
-    ['add', (viewer) => addPerson(test.db, viewer, { name: 'Zoe', isAdmin: true })],
+    ['add', (viewer) => addPerson(test.db, viewer, { name: 'Zoe', isAdmin: true, partnerId: null })],
     ['rename', (viewer) => renamePerson(test.db, viewer, 'user-theo', 'Zoe')],
     ['link', (viewer) => createLink(test.db, viewer, 'user-theo')],
     ['promote', (viewer) => setAdmin(test.db, viewer, 'user-nora', true)],
+    ['share spending', (viewer) => setPartner(test.db, viewer, 'user-nora', 'user-theo')],
     ['turn off', (viewer) => setActive(test.db, viewer, 'user-theo', false)],
   ];
 
@@ -65,6 +76,7 @@ describe('who may manage people', () => {
   it('shows the list of people only to admins', async () => {
     await expect(listPeople(test.db, nora)).rejects.toThrow('Not found');
     await expect(getPerson(test.db, nora, 'user-theo')).rejects.toThrow('Not found');
+    await expect(listAvailablePartners(test.db, nora)).rejects.toThrow('Not found');
   });
 });
 
@@ -89,7 +101,7 @@ describe('listPeople', () => {
 
 describe('addPerson', () => {
   it('creates the person with a link that works', async () => {
-    const result = await addPerson(test.db, dad, { name: 'Zoe', isAdmin: false });
+    const result = await addPerson(test.db, dad, { name: 'Zoe', isAdmin: false, partnerId: null });
     if (!result.success) throw new Error(result.error);
     expect(await findInvite(test.db, result.token)).toMatchObject({ user: { id: result.id, name: 'Zoe' } });
     expect(await admins()).toEqual(['Dad']);
@@ -100,17 +112,17 @@ describe('addPerson', () => {
   });
 
   it('can create another admin', async () => {
-    await addPerson(test.db, dad, { name: 'Mom', isAdmin: true });
+    await addPerson(test.db, dad, { name: 'Mom', isAdmin: true, partnerId: null });
     expect(await admins()).toEqual(['Dad', 'Mom']);
   });
 
   it('refuses a name that is taken, even by someone turned off, so names stay clear', async () => {
     await setActive(test.db, dad, 'user-nora', false);
-    expect(await addPerson(test.db, dad, { name: 'nora', isAdmin: false })).toMatchObject({
+    expect(await addPerson(test.db, dad, { name: 'nora', isAdmin: false, partnerId: null })).toMatchObject({
       success: false,
       field: 'name',
     });
-    const results = await Promise.all([1, 2].map(() => addPerson(test.db, dad, { name: 'Zoe', isAdmin: false })));
+    const results = await Promise.all([1, 2].map(() => addPerson(test.db, dad, { name: 'Zoe', isAdmin: false, partnerId: null })));
     expect(results.filter(({ success }) => success)).toHaveLength(1);
   });
 });
@@ -177,5 +189,69 @@ describe('setActive', () => {
     await setActive(test.db, dad, 'user-nora', true);
     expect((await getPerson(test.db, dad, 'user-nora')).status).toBe('needs-link');
     expect(await test.db.item.count({ where: { ownerId: 'user-nora' } })).toBe(4);
+  });
+});
+
+describe('sharing spending', () => {
+  const partnerOf = async (id: string) => (await getPerson(test.db, dad, id)).partner?.name ?? null;
+
+  it('works both ways, and either side can end it', async () => {
+    expect(await setPartner(test.db, dad, 'user-dad', 'user-june')).toEqual({ success: true });
+    expect([await partnerOf('user-dad'), await partnerOf('user-june')]).toEqual(['Grandma June', 'Dad']);
+    expect(await setPartner(test.db, dad, 'user-june', null)).toEqual({ success: true });
+    expect([await partnerOf('user-dad'), await partnerOf('user-june')]).toEqual([null, null]);
+    expect(await test.db.auditEntry.findMany({ select: { action: true, subjectId: true } })).toEqual([
+      { action: 'SHARING_STARTED', subjectId: 'user-dad' },
+      { action: 'SHARING_STARTED', subjectId: 'user-june' },
+      { action: 'SHARING_ENDED', subjectId: 'user-june' },
+      { action: 'SHARING_ENDED', subjectId: 'user-dad' },
+    ]);
+  });
+
+  it('can be set while adding someone', async () => {
+    const result = await addPerson(test.db, dad, { name: 'Mom', isAdmin: true, partnerId: 'user-dad' });
+    expect(result.success).toBe(true);
+    expect(await partnerOf('user-dad')).toBe('Mom');
+  });
+
+  it('frees the old partner when someone changes to a new one', async () => {
+    await setPartner(test.db, dad, 'user-dad', 'user-june');
+    await setPartner(test.db, dad, 'user-dad', 'user-theo');
+    expect([await partnerOf('user-dad'), await partnerOf('user-theo'), await partnerOf('user-june')]).toEqual(['Theo', 'Dad', null]);
+  });
+
+  it('changes and records nothing when the choice is the same', async () => {
+    await setPartner(test.db, dad, 'user-dad', 'user-june');
+    const before = await snapshot();
+    expect(await setPartner(test.db, dad, 'user-june', 'user-dad')).toEqual({ success: true });
+    expect(await setPartner(test.db, dad, 'user-theo', null)).toEqual({ success: true });
+    expect(await snapshot()).toBe(before);
+  });
+
+  it('refuses someone who is taken, turned off, unknown or the same person, and changes nothing', async () => {
+    await setPartner(test.db, dad, 'user-dad', 'user-june');
+    await setActive(test.db, dad, 'user-theo', false);
+    const before = await snapshot();
+    for (const partnerId of ['user-june', 'user-theo', 'nobody', 'user-nora']) {
+      expect(await setPartner(test.db, dad, 'user-nora', partnerId)).toMatchObject({ success: false, field: 'partnerId' });
+      if (partnerId === 'user-nora') continue;
+      expect(await addPerson(test.db, dad, { name: 'Zoe', isAdmin: false, partnerId })).toMatchObject({ success: false, field: 'partnerId' });
+    }
+    expect(await setPartner(test.db, dad, 'user-theo', 'user-nora')).toMatchObject({ success: false });
+    expect(await snapshot()).toBe(before);
+  });
+
+  it('never puts three people together, even when two changes happen at once', async () => {
+    const results = await Promise.all(['user-nora', 'user-theo'].map((id) => setPartner(test.db, dad, id, 'user-june')));
+    expect(results.filter(({ success }) => success)).toHaveLength(1);
+    expect(await test.db.user.count({ where: { spendingGroup: { not: null } } })).toBe(2);
+  });
+
+  it('offers only people who are free, and the current partner', async () => {
+    await setPartner(test.db, dad, 'user-dad', 'user-june');
+    const names = async (id?: string) => (await listAvailablePartners(test.db, dad, id)).map(({ name }) => name);
+    expect(await names()).toEqual(['Nora', 'Theo']);
+    expect(await names('user-nora')).toEqual(['Theo']);
+    expect(await names('user-dad')).toEqual(['Grandma June', 'Nora', 'Theo']);
   });
 });

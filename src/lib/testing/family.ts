@@ -62,5 +62,9 @@ export async function createFamily(db: Database) {
   const buy = (itemId: string, buyerId: string, pricePaidCents: number | null = null) =>
     db.purchase.create({ data: { itemId, buyerId, pricePaidCents, itemRevision: 1 } });
 
-  return { dad, nora, theo, june, holiday, birthday, buy };
+  /** Makes two people share their spending. */
+  const pair = (...ids: [string, string]) =>
+    db.user.updateMany({ where: { id: { in: ids } }, data: { spendingGroup: ids.join() } });
+
+  return { dad, nora, theo, june, holiday, birthday, buy, pair };
 }

@@ -19,9 +19,10 @@ export default async function PersonPage({ params }: PersonPageProps) {
     if (error instanceof AccessError) notFound();
     throw error;
   });
+  const partners = await admin.listAvailablePartners(viewer, id);
   return (
     <AdminPage title={person.name}>
-      <PersonSettings person={person} isViewer={person.id === viewer.id} />
+      <PersonSettings person={person} partners={partners} isViewer={person.id === viewer.id} />
     </AdminPage>
   );
 }

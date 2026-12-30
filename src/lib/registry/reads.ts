@@ -7,9 +7,9 @@ import type {
   ListView,
   Purchase,
   PurchaseNotice,
-  ShoppingEvent,
+  Shopping,
 } from '@/lib/listViews';
-import { AccessError, listOwnersOf, requireActiveUser, requireEvent } from './access';
+import { AccessError, findPartner, listOwnersOf, requireActiveUser, requireEvent } from './access';
 
 /**
  * Everything the app reads about items and purchases comes from this file. Each
@@ -99,29 +99,43 @@ export async function getList(db: Database, viewerId: string, eventId: string, o
     return { kind: 'owner', event: summarize(event), items };
   }
 
+  const pair = await findPartner(db, viewerId);
+  // On the partner's own list there is nothing to add up, because nobody buys their own gifts.
+  const partner = pair?.id === ownerId ? null : pair;
+  const buyers = { viewerId, partnerId: partner?.id };
   const rows = await db.item.findMany({
-    where: { eventId, ownerId, OR: [{ removedAt: null }, { purchase: { buyerId: viewerId } }] },
+    where: { eventId, ownerId, OR: [{ removedAt: null }, { purchase: { buyerId: { in: idsOf(buyers) } } }] },
     select: { ...itemFields, revision: true, removedAt: true, purchase: true },
     orderBy: [...itemOrder],
   });
   const items = rows.map(({ revision, removedAt, purchase, ...item }) => ({
     ...item,
-    purchase: describePurchase(viewerId, { revision, removedAt }, purchase),
+    purchase: describePurchase(buyers, { revision, removedAt }, purchase),
   }));
   return {
     kind: 'shopper',
     event: summarize(event),
     owner,
     items,
-    spentCents: sum(items.map((item) => (item.purchase.status === 'bought-by-you' ? item.purchase.pricePaidCents : 0))),
+    partner: partner?.name ?? null,
+    spentCents: sum(items.map(({ purchase }) => ('pricePaidCents' in purchase ? purchase.pricePaidCents : 0))),
   };
 }
 
-export async function getShopping(db: Database, viewerId: string): Promise<ShoppingEvent[]> {
+/** The name of the person the viewer shares spending with, if any. */
+export async function getPartner(db: Database, viewerId: string): Promise<string | null> {
   await requireActiveUser(db, viewerId);
+  return (await findPartner(db, viewerId))?.name ?? null;
+}
+
+export async function getShopping(db: Database, viewerId: string): Promise<Shopping> {
+  await requireActiveUser(db, viewerId);
+  const partner = await findPartner(db, viewerId);
   const purchases = await db.purchase.findMany({
-    where: { buyerId: viewerId },
+    // A partner's gifts for the viewer must never be part of this query.
+    where: { buyerId: { in: idsOf({ viewerId, partnerId: partner?.id }) }, item: { ownerId: { not: viewerId } } },
     select: {
+      buyerId: true,
       pricePaidCents: true,
       itemRevision: true,
       item: {
@@ -150,9 +164,10 @@ export async function getShopping(db: Database, viewerId: string): Promise<Shopp
     const people = [...Map.groupBy(inEvent, ({ item }) => item.owner.id).values()].map((forPerson) => ({
       ...describeOwner(event, first(forPerson).item.owner),
       totalCents: sum(forPerson.map((purchase) => purchase.pricePaidCents)),
-      gifts: forPerson.map(({ item, itemRevision, pricePaidCents }) => ({
+      gifts: forPerson.map(({ buyerId, item, itemRevision, pricePaidCents }) => ({
         itemId: item.id,
         name: item.name,
+        byPartner: buyerId !== viewerId,
         pricePaidCents,
         notice: noticeFor(item, itemRevision),
       })),
@@ -163,7 +178,10 @@ export async function getShopping(db: Database, viewerId: string): Promise<Shopp
       people,
     };
   });
-  return shopping.sort((a, b) => Number(a.event.archived) - Number(b.event.archived));
+  return {
+    partner: partner?.name ?? null,
+    events: shopping.sort((a, b) => Number(a.event.archived) - Number(b.event.archived)),
+  };
 }
 
 function describeOwner(
@@ -179,15 +197,23 @@ interface ItemState {
   removedAt: Date | null;
 }
 
+interface Buyers {
+  viewerId: string;
+  partnerId: string | undefined;
+}
+
+const idsOf = ({ viewerId, partnerId }: Buyers): string[] => (partnerId ? [viewerId, partnerId] : [viewerId]);
+
 function describePurchase(
-  viewerId: string,
+  { viewerId, partnerId }: Buyers,
   item: ItemState,
   purchase: { buyerId: string; pricePaidCents: number | null; itemRevision: number } | null,
 ): Purchase {
   if (!purchase) return { status: 'available' };
-  if (purchase.buyerId !== viewerId) return { status: 'bought-by-someone-else' };
+  const isMine = purchase.buyerId === viewerId;
+  if (!isMine && purchase.buyerId !== partnerId) return { status: 'bought-by-someone-else' };
   return {
-    status: 'bought-by-you',
+    status: isMine ? 'bought-by-you' : 'bought-by-partner',
     pricePaidCents: purchase.pricePaidCents,
     notice: noticeFor(item, purchase.itemRevision),
   };

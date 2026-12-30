@@ -7,37 +7,41 @@ import { Icon } from '@/components/Icon';
 import { ItemDetails } from '@/components/ItemDetails';
 import { TextField } from '@/components/TextField';
 import { useProtectedChange, type ProtectedChange } from '@/components/useProtectedChange';
-import type { Purchase, ShopperItem } from '@/lib/listViews';
+import type { PurchaseNotice, ShopperItem } from '@/lib/listViews';
 import { PRICE_ERROR } from '@/lib/messages';
 import { formatCents, parsePrice } from '@/lib/money';
 import { buyItemAction, setPricePaidAction, undoPurchaseAction } from './actions';
 
 interface ShopperListProps {
   ownerName: string;
+  /** Whose spending is added to yours, if anyone's. */
+  partner: string | null;
   items: ShopperItem[];
-  /** What you have paid for this person in this event. */
+  /** What you, and any partner, have paid for this person in this event. */
   spentCents: number;
   /** An archived event shows what happened, but nothing in it can change. */
   archived: boolean;
 }
 
 /** Someone else's list, where you can mark what you bought. */
-export function ShopperList({ ownerName, items, spentCents, archived }: ShopperListProps) {
+export function ShopperList({ ownerName, partner, items, spentCents, archived }: ShopperListProps) {
   return (
     <>
       <div
         role="status"
-        aria-label={`Your spending on ${ownerName}`}
+        aria-label={partner ? `Spending on ${ownerName} by you and ${partner}` : `Your spending on ${ownerName}`}
         className="flex flex-wrap items-baseline justify-between gap-x-4 pb-4"
       >
-        <span className="text-muted min-w-0 wrap-anywhere">You’ve spent on {ownerName}</span>
+        <span className="text-muted min-w-0 wrap-anywhere">
+          {partner ? `You and ${partner} have spent on ${ownerName}` : `You’ve spent on ${ownerName}`}
+        </span>
         <span className="text-3xl font-bold tracking-tight tabular-nums">{formatCents(spentCents)}</span>
       </div>
       <ul className="border-line divide-line divide-y border-t">
         {items.map((item) => (
           <li key={item.id} className="grid grid-cols-1 gap-3 py-5">
             <ItemDetails item={item} />
-            <PurchaseControls item={item} ownerName={ownerName} archived={archived} />
+            <PurchaseControls item={item} ownerName={ownerName} partner={partner} archived={archived} />
           </li>
         ))}
       </ul>
@@ -48,10 +52,11 @@ export function ShopperList({ ownerName, items, spentCents, archived }: ShopperL
 interface PurchaseControlsProps {
   item: ShopperItem;
   ownerName: string;
+  partner: string | null;
   archived: boolean;
 }
 
-function PurchaseControls({ item, ownerName, archived }: PurchaseControlsProps) {
+function PurchaseControls({ item, ownerName, partner, archived }: PurchaseControlsProps) {
   const change = useProtectedChange();
   const group = useRef<HTMLDivElement>(null);
   const { id, name, purchase } = item;
@@ -77,6 +82,18 @@ function PurchaseControls({ item, ownerName, archived }: PurchaseControlsProps) 
           <Icon name="check" /> Already bought
         </p>
       )}
+      {purchase.status === 'bought-by-partner' && (
+        <div className="text-muted grid grid-cols-1 gap-1">
+          <p className="flex min-h-11 items-center gap-2 font-semibold">
+            <Icon name="check" />
+            <span className="min-w-0 wrap-anywhere">
+              {partner} bought this
+              {purchase.pricePaidCents === null ? ', with no price yet' : ` for ${formatCents(purchase.pricePaidCents)}`}
+            </span>
+          </p>
+          <Notice notice={purchase.notice} ownerName={ownerName} buyer={partner ?? ''} />
+        </div>
+      )}
       {purchase.status === 'bought-by-you' && (
         <div className="bg-surface grid grid-cols-1 gap-3 rounded-2xl p-4">
           <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-2">
@@ -96,7 +113,7 @@ function PurchaseControls({ item, ownerName, archived }: PurchaseControlsProps) 
               </button>
             )}
           </div>
-          <Notice purchase={purchase} ownerName={ownerName} />
+          <Notice notice={purchase.notice} ownerName={ownerName} buyer="you" />
           {!archived && <PricePaid itemId={id} cents={purchase.pricePaidCents} change={change} />}
         </div>
       )}
@@ -109,13 +126,19 @@ function describeOwnPurchase(cents: number | null, archived: boolean): string {
   return archived && cents !== null ? `You bought this for ${formatCents(cents)}` : 'You bought this';
 }
 
-function Notice({ purchase, ownerName }: { purchase: Extract<Purchase, { status: 'bought-by-you' }>; ownerName: string }) {
-  if (!purchase.notice) return null;
+interface NoticeProps {
+  notice: PurchaseNotice;
+  ownerName: string;
+  buyer: string;
+}
+
+function Notice({ notice, ownerName, buyer }: NoticeProps) {
+  if (!notice) return null;
   return (
     <p>
-      {purchase.notice === 'changed'
-        ? `${ownerName} changed this after you bought it.`
-        : `${ownerName} took this off the list after you bought it.`}
+      {notice === 'changed'
+        ? `${ownerName} changed this after ${buyer} bought it.`
+        : `${ownerName} took this off the list after ${buyer} bought it.`}
     </p>
   );
 }

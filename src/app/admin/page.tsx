@@ -84,12 +84,12 @@ export default async function AdminHomePage() {
         </Section>
         <Section title="People" addHref="/admin/people/new" addLabel="Add a person">
           <ul className="divide-line mt-1 divide-y">
-            {people.map(({ id, name, isAdmin, status }) => (
+            {people.map(({ id, name, isAdmin, status, partner }) => (
               <Row
                 key={id}
                 href={`/admin/people/${id}`}
                 title={id === viewer.id ? `${name} (you)` : name}
-                detail={`${isAdmin ? 'Admin · ' : ''}${STATUS.get(status)}`}
+                detail={`${isAdmin ? 'Admin · ' : ''}${STATUS.get(status)}${partner ? ` · Shares spending with ${partner.name}` : ''}`}
               />
             ))}
           </ul>

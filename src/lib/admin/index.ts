@@ -12,6 +12,9 @@ export const admin = {
   renamePerson: (viewer: Viewer, id: string, name: string) => people.renamePerson(getDatabase(), viewer, id, name),
   createLink: (viewer: Viewer, id: string) => people.createLink(getDatabase(), viewer, id),
   setAdmin: (viewer: Viewer, id: string, isAdmin: boolean) => people.setAdmin(getDatabase(), viewer, id, isAdmin),
+  setPartner: (viewer: Viewer, id: string, partnerId: string | null) =>
+    people.setPartner(getDatabase(), viewer, id, partnerId),
+  listAvailablePartners: (viewer: Viewer, id?: string) => people.listAvailablePartners(getDatabase(), viewer, id),
   setActive: (viewer: Viewer, id: string, active: boolean) => people.setActive(getDatabase(), viewer, id, active),
   getEventSettings: (viewer: Viewer, id: string) => events.getEventSettings(getDatabase(), viewer, id),
   addEvent: (viewer: Viewer, input: EventInput) => events.addEvent(getDatabase(), viewer, input),
@@ -22,5 +25,5 @@ export const admin = {
 
 export type { EventSettings } from './events';
 export { eventSchema, idSchema, parseInput, personSchema, type EventInput, type PersonInput } from './input';
-export type { Person } from './people';
+export type { Person, PersonName } from './people';
 export type { AdminResult } from './result';

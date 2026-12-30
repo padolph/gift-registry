@@ -45,7 +45,13 @@ function ListContents({ list }: { list: ListView }) {
   return (
     <>
       <RefreshOnReturn />
-      <ShopperList ownerName={list.owner.name} items={list.items} spentCents={list.spentCents} archived={archived} />
+      <ShopperList
+        ownerName={list.owner.name}
+        partner={list.partner}
+        items={list.items}
+        spentCents={list.spentCents}
+        archived={archived}
+      />
     </>
   );
 }

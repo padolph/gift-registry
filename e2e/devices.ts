@@ -43,10 +43,11 @@ export async function join(browser: Browser, link: string, viewport = { width: 3
 }
 
 /** Adds someone from an admin's page and returns their link. */
-export async function addPerson(page: Page, name: string, { admin = false } = {}): Promise<string> {
+export async function addPerson(page: Page, name: string, { admin = false, partner = '' } = {}): Promise<string> {
   await page.goto('/admin/people/new');
   await page.getByLabel('Name').fill(name);
   if (admin) await page.getByRole('checkbox').check();
+  if (partner) await page.getByLabel('Shares spending with').selectOption(partner);
   await page.getByRole('button', { name: 'Add and create a link' }).click();
   return page.getByLabel(`Link for ${name}`).inputValue();
 }

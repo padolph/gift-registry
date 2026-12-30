@@ -8,6 +8,8 @@ const id = z.string().min(1).max(100);
 export const personSchema = z.object({
   name: z.string().transform(tidy).pipe(z.string().min(1, 'Enter a name.').max(60, 'Use 60 characters or fewer.')),
   isAdmin: z.boolean(),
+  /** Who they share their spending with. */
+  partnerId: id.nullable(),
 });
 export type PersonInput = z.infer<typeof personSchema>;
 

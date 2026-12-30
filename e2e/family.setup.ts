@@ -8,11 +8,13 @@ import { FAMILY_FILE, type Family } from './family';
 test('add a family', async ({ browser }) => {
   test.setTimeout(60_000);
   const suffix = Date.now().toString(36);
-  const [alex, nora, party] = [`Alex ${suffix}`, `Nora ${suffix}`, `Winter holiday ${suffix}`];
+  const [alex, robin, nora, party] = [`Alex ${suffix}`, `Robin ${suffix}`, `Nora ${suffix}`, `Winter holiday ${suffix}`];
 
   const samPage = await join(browser, createAdminLink('Sam'));
   // Alex is a second admin, because the other tests sign Sam out.
   const alexPage = await join(browser, await addPerson(samPage, alex, { admin: true }));
+  // Alex and Robin share their spending, so the screens show both people's purchases.
+  const robinPage = await join(browser, await addPerson(samPage, robin, { partner: alex }));
   const noraPage = await join(browser, await addPerson(samPage, nora));
   await addEvent(samPage, party);
 
@@ -23,15 +25,16 @@ test('add a family', async ({ browser }) => {
   await openList(alexPage, party, 'Your list');
   await addGift(alexPage, { name: 'Headlamp', price: '45' });
 
-  await openList(samPage, party, nora);
-  await samPage.getByRole('button', { name: 'I bought this: Wool hiking socks' }).click();
-  await expect(samPage.getByText('You bought this')).toBeVisible();
+  await openList(robinPage, party, nora);
+  await robinPage.getByRole('button', { name: 'I bought this: Wool hiking socks' }).click();
+  await expect(robinPage.getByText('You bought this')).toBeVisible();
   await openList(alexPage, party, nora);
   const noraList = new URL(alexPage.url()).pathname;
   await alexPage.getByRole('button', { name: 'I bought this: Stoneware mug' }).click();
   await alexPage.getByLabel('Price you paid (optional)').fill('28.75');
   await alexPage.getByRole('button', { name: 'Save price' }).click();
   await expect(alexPage.getByRole('button', { name: 'Saved' })).toBeVisible();
+  await expect(alexPage.getByText(`${robin} bought this`)).toBeVisible();
 
   await openList(alexPage, party, 'Your list');
   const alexList = new URL(alexPage.url()).pathname;
