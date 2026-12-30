@@ -80,6 +80,32 @@ describe('OwnerList', () => {
     expect(removeItemAction).toHaveBeenCalledWith('b');
   });
 
+  describe('on a slow device, where the screen updates late', () => {
+    beforeEach(() => {
+      jest.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+        callback(0);
+        return 0;
+      });
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    it('goes back to the item that was changed', async () => {
+      const user = userEvent.setup();
+      show();
+      await user.click(screen.getByRole('button', { name: 'Edit Bird guide' }));
+      await user.click(screen.getByRole('button', { name: 'Save changes' }));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Edit Bird guide' })).toHaveFocus());
+    });
+
+    it('goes to the add button after removing an item, which may still be showing', async () => {
+      const user = userEvent.setup();
+      show();
+      await user.click(screen.getByRole('button', { name: 'Edit Bird guide' }));
+      await user.click(screen.getByRole('button', { name: 'Remove from list' }));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Add a gift' })).toHaveFocus());
+    });
+  });
+
   it('moves an item right away, and announces it', async () => {
     let finish = () => {};
     jest.mocked(reorderItemsAction).mockReturnValue(
