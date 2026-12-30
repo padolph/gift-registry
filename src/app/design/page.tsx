@@ -3,5 +3,5 @@ import { requireDesignPreview } from './requireDesignPreview';
 
 export default function DesignPage() {
   requireDesignPreview();
-  redirect('/design/sign-in');
+  redirect('/design/events');
 }

@@ -39,12 +39,14 @@ Surprises are the point of the app. A leak here is a security bug.
 
 ## Sign-in Rules
 * No public sign-up. An admin creates the user and shares a one-time invite link outside the app.
-* Invite links expire after 72 hours, work once, and are stored only as hashes.
+* Invite links expire after 72 hours, work once, and are stored only as hashes. The token sits after the `#` in the address, so it never reaches a server log.
 * Passkeys are the only way to sign in, with user verification required. There are no passwords or codes to steal, reset or phish.
 * Each user can add several passkeys, and the app encourages a second one after the first sign-in.
-* A new invite for an existing user replaces their passkeys and ends their sessions. This is also how someone who lost their device gets back in.
-* Backup, restore and user management require a recent sign-in.
-* A command-line recovery tool issues an invite if every admin is locked out.
+* Creating a new invite for an existing user removes their passkeys, sessions and older invites right away, not when it is used. This is also how someone who lost their device gets back in.
+* A session lasts 30 days from the sign-in and is never extended.
+* Adding or removing a passkey, backup, restore and user management require a sign-in in the last 15 minutes.
+* Removing a passkey also signs out the user's other devices. The last passkey can't be removed.
+* A command on the server (`admin-link.mjs`) creates the first admin and gives a locked-out admin a new invite.
 * An audit log records sign-ins and admin actions. It never records purchases.
 
 ## Data Rules

@@ -1,8 +1,6 @@
 import Link from 'next/link';
 import { AppShell } from '@/components/AppShell';
-import { GiftTag } from '@/components/GiftTag';
-import { WrappingPaper } from '@/components/WrappingPaper';
-import { formatEventDate } from '@/lib/dates';
+import { EventCard } from '@/components/EventCard';
 import { events, nav } from '../sampleData';
 import { requireDesignPreview } from '../requireDesignPreview';
 
@@ -16,17 +14,9 @@ export default function EventsSample() {
           {events
             .toSorted((a, b) => a.date.localeCompare(b.date))
             .map((event) => (
-              <li key={event.name} data-wrap={event.wrap}>
-                <Link
-                  href="/design/event"
-                  className="group relative flex min-h-64 items-end overflow-hidden rounded-3xl p-4 sm:min-h-72"
-                >
-                  <WrappingPaper wrap={event.wrap} />
-                  <GiftTag className="w-full transition-transform group-hover:-translate-y-1">
-                    <h2 className="text-2xl font-bold tracking-tight">{event.name}</h2>
-                    <p>{formatEventDate(event.date)}</p>
-                    <p className="text-muted">{event.detail}</p>
-                  </GiftTag>
+              <li key={event.name}>
+                <Link href="/design/event" className="block rounded-3xl">
+                  <EventCard name={event.name} date={event.date} wrap={event.wrap} detail={event.detail} />
                 </Link>
               </li>
             ))}

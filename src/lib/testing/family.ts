@@ -7,16 +7,19 @@ export interface TestDatabase {
   db: Database;
   /** Every SQL statement run since the last time this was emptied. */
   queries: string[];
+  path: string;
   close: () => Promise<void>;
 }
 
 export function openTestDatabase(): TestDatabase {
   const dir = mkdtempSync(path.join(tmpdir(), 'registry-'));
   const queries: string[] = [];
-  const db = openDatabase(path.join(dir, 'test.db'), { onQuery: (sql) => queries.push(sql) });
+  const databasePath = path.join(dir, 'test.db');
+  const db = openDatabase(databasePath, { onQuery: (sql) => queries.push(sql) });
   return {
     db,
     queries,
+    path: databasePath,
     close: async () => {
       await db.$disconnect();
       rmSync(dir, { recursive: true, force: true });

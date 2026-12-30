@@ -7,9 +7,9 @@
 * **Database:** SQLite in WAL mode, one file on a Docker volume.
 * **ORM:** Prisma **7** with the `better-sqlite3` driver adapter. Do not move to Prisma 8 until Better Auth lists support for it.
 * **Migrations:** Prisma generates the SQL (`npm run db:migration -- name`) and the app applies it at startup through `src/lib/database/migrate.ts`. The Prisma command-line tool is a development dependency and is never in the production image.
-* **Authentication:** Better Auth with its passkey plugin. Passkeys only. Do not write custom cryptography or session handling.
+* **Authentication:** Better Auth with its passkey plugin. Passkeys only, and only the addresses listed in `src/lib/auth/handler.ts` are open. Do not write custom cryptography or session handling.
 * **Validation:** Zod for all input that crosses a trust boundary.
 * **Testing:** Jest and React Testing Library (with `user-event`), plus Playwright for browser tests and `@axe-core/playwright` for accessibility checks.
 * **Deployment:** Docker Compose, with Caddy providing HTTPS. There is no desktop app.
 
-Prisma, Better Auth and Zod are added in the step that first uses them. Do not add a library that is not listed here without the project owner's approval.
+Do not add a library that is not listed here without the project owner's approval.

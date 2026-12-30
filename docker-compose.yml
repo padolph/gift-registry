@@ -11,8 +11,12 @@ services:
     tmpfs:
       - /tmp
       - /app/.next/cache:uid=1000,gid=1000,mode=0700
+    environment:
+      # Passkeys only work on the address where they were made.
+      SITE_URL: https://${SITE_ADDRESS:?Set SITE_ADDRESS in .env, for example gifts.example.com}
     volumes:
-      # The database. Everything the family has entered is in here.
+      # The database and the key that signs cookies. Everything the family has
+      # entered is in here.
       - app-data:/app/data
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]

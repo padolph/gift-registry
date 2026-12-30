@@ -24,10 +24,15 @@ export function openDatabase(databasePath: string, { onQuery }: OpenOptions = {}
   return client;
 }
 
+/** Where the app keeps its database. Its folder also holds other private data. */
+export function getDatabasePath(): string {
+  return process.env.DATABASE_PATH ?? path.join('local-data', 'gift-registry.db');
+}
+
 const shared = globalThis as typeof globalThis & { registryDatabase?: Database };
 
 /** The app's one database connection, kept across reloads during development. */
 export function getDatabase(): Database {
-  shared.registryDatabase ??= openDatabase(process.env.DATABASE_PATH ?? path.join('local-data', 'gift-registry.db'));
+  shared.registryDatabase ??= openDatabase(getDatabasePath());
   return shared.registryDatabase;
 }

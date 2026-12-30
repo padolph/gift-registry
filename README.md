@@ -29,6 +29,14 @@ docker compose up -d
 
 Caddy gets a Let's Encrypt certificate and renews it.
 
+Create the first admin with a name of your choice. The command prints a private link that works once. Open it on your phone or computer to create your passkey:
+
+```bash
+docker compose exec app node admin-link.mjs "Sam"
+```
+
+If an admin ever loses every device, run the same command with their name. It turns off their old passkeys and prints a new link.
+
 To try the current source on your own computer, set `SITE_ADDRESS=localhost` and run the command below. Your browser will warn about the certificate, because it comes from a local authority.
 
 ```bash
