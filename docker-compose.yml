@@ -43,6 +43,7 @@ services:
         condition: service_healthy
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS in .env, for example gifts.example.com}
+      VISITOR_ADDRESS: "{remote_host}"
     ports:
       - "80:80"
       - "443:443"

@@ -11,6 +11,6 @@
 * **Encryption:** Backup files use the WebCrypto API built into Node (AES-256-GCM, with a PBKDF2-SHA-256 key), only in `src/lib/backup/encryptedFile.ts`. Never add a JavaScript crypto library or invent a scheme.
 * **Validation:** Zod for all input that crosses a trust boundary.
 * **Testing:** Jest and React Testing Library (with `user-event`), plus Playwright for browser tests and `@axe-core/playwright` for accessibility checks.
-* **Deployment:** Docker Compose, with Caddy providing HTTPS. There is no desktop app.
+* **Deployment:** Docker Compose, with Caddy providing HTTPS. `docker-compose.tunnel.yml` is the alternative for a server at home, where Cloudflare Tunnel (`cloudflared`) provides HTTPS and no ports are open. There is no desktop app.
 
 Do not add a library that is not listed here without the project owner's approval.
