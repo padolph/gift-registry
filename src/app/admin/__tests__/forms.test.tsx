@@ -2,7 +2,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { signInWithPasskey } from '@/lib/passkeyClient';
-import { addPersonAction, createLinkAction, saveEventAction, setActiveAction, setPartnerAction } from '../actions';
+import { addPersonAction, createLinkAction, deleteEventAction, saveEventAction, setActiveAction, setPartnerAction } from '../actions';
+import { DeleteEvent } from '../events/DeleteEvent';
 import { EventForm } from '../events/EventForm';
 import { PersonSettings } from '../people/[id]/PersonSettings';
 import { AddPersonForm } from '../people/new/AddPersonForm';
@@ -13,6 +14,7 @@ jest.mock('@/lib/passkeyClient', () => ({ signInWithPasskey: jest.fn() }));
 jest.mock('../actions', () => ({
   addPersonAction: jest.fn(),
   createLinkAction: jest.fn(),
+  deleteEventAction: jest.fn(),
   renamePersonAction: jest.fn(),
   saveEventAction: jest.fn(),
   setActiveAction: jest.fn(),
@@ -148,5 +150,35 @@ describe('EventForm', () => {
     );
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reopen event' })).toBeInTheDocument();
+  });
+});
+
+describe('DeleteEvent', () => {
+  it('warns first, can be cancelled, then deletes and goes back', async () => {
+    jest.mocked(deleteEventAction).mockResolvedValue({ success: true });
+    render(<DeleteEvent id="event-1" name="Test party" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Delete event' }));
+    expect(screen.getByText(/deleted for good/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByText(/deleted for good/)).not.toBeInTheDocument();
+    expect(deleteEventAction).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Delete event' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Delete Test party' }));
+    expect(deleteEventAction).toHaveBeenCalledWith('event-1');
+    expect(push).toHaveBeenCalledWith('/admin');
+  });
+
+  it('asks who it is before deleting when the sign-in is old', async () => {
+    jest
+      .mocked(deleteEventAction)
+      .mockResolvedValueOnce({ success: false, code: 'SIGN_IN_AGAIN', error: 'Confirm it’s you to continue.' })
+      .mockResolvedValueOnce({ success: true });
+    jest.mocked(signInWithPasskey).mockResolvedValue({ success: true });
+    render(<DeleteEvent id="event-1" name="Test party" />);
+    await userEvent.click(screen.getByRole('button', { name: 'Delete event' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Delete Test party' }));
+    expect(push).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm it’s you' }));
+    expect(push).toHaveBeenCalledWith('/admin');
   });
 });

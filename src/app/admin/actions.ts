@@ -74,6 +74,15 @@ export async function setArchivedAction(id: string, archived: boolean): Promise<
   return finish(await admin.setArchived(viewer, idSchema.parse(id), archived === true));
 }
 
+/**
+ * Doesn't refresh the page it was called from, because that event is gone. The form
+ * moves on to the Admin page instead, which always loads fresh data.
+ */
+export async function deleteEventAction(id: string): Promise<AdminResult> {
+  const viewer = await requireAdminViewer();
+  return admin.deleteEvent(viewer, idSchema.parse(id));
+}
+
 /** Refreshes every page that might show what changed. */
 function finish(result: AdminResult): AdminResult {
   if (result.success) revalidatePath('/', 'layout');
