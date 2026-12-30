@@ -18,6 +18,9 @@ for (const address of ['/', '/account', '/admin', '/admin/people/new', '/admin/e
   });
 }
 
+/** $27.31 as text or in cents. The digits can also turn up inside a random ID, which gives nothing away. */
+const PRICE_PAID = /27\.31|(?<![\w-])2731(?![\w-])/;
+
 test('the sign-in and broken-link screens are accessible', async ({ page }) => {
   const problems = watchForProblems(page);
   await page.goto('/sign-in');
@@ -340,7 +343,7 @@ test('two people tap at once, one gets the gift, and its owner never finds out',
     await expect(buyer.getByRole('listitem').filter({ hasText: 'Mug' }).last()).toContainText('$27.31');
     await checkScreen(buyer);
     for (const address of [listAddress, eventAddress, '/shopping']) {
-      expect(await (await other.request.get(address)).text()).not.toMatch(/27\.31|2731/);
+      expect(await (await other.request.get(address)).text()).not.toMatch(PRICE_PAID);
     }
     const listForOther = await (await other.request.get(listAddress)).text();
     expect(listForOther).toContain('bought-by-someone-else');
@@ -350,7 +353,8 @@ test('two people tap at once, one gets the gift, and its owner never finds out',
   await test.step('Nora is sent exactly the same pages as before', async () => {
     expect(await everythingNoraGets()).toEqual(before);
     const event = await (await noraPage.request.get(eventAddress)).text();
-    expect(event).not.toMatch(/27\.31|2731|1 bought/);
+    expect(event).not.toMatch(PRICE_PAID);
+    expect(event).not.toContain('1 bought');
   });
 
   await test.step('the buyer hears about a change, and can undo', async () => {
