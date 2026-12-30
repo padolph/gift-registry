@@ -5,6 +5,7 @@ import { cache } from 'react';
 import { getDatabase, getDatabasePath } from '@/lib/database/database';
 import * as account from './account';
 import type { Viewer } from './account';
+import { removeExpired } from './cleanup';
 import { createAuth, INVITE_COOKIE, isRecentSignIn, type Auth } from './createAuth';
 import { handleAuthRequest } from './handler';
 import { findInvite } from './invites';
@@ -88,6 +89,7 @@ export async function openInvite(token?: string): Promise<string | null> {
   return invite.user.name;
 }
 
+export const removeExpiredSignIns = () => removeExpired(getDatabase());
 export const listPasskeys = (viewer: Viewer) => account.listPasskeys(getDatabase(), viewer);
 export const removePasskey = (viewer: Viewer, id: string) => account.removePasskey(getDatabase(), viewer, id);
 export const signOutOtherDevices = (viewer: Viewer) => account.signOutOtherDevices(getDatabase(), viewer);

@@ -20,7 +20,7 @@ export function EventCard({ name, date, wrap, detail }: EventCardProps) {
     >
       <WrappingPaper wrap={wrap} />
       <GiftTag className="w-full transition-transform in-[a]:group-hover:-translate-y-1">
-        <h2 className="text-2xl font-bold tracking-tight">{name}</h2>
+        <h2 className="text-2xl font-bold tracking-tight wrap-anywhere">{name}</h2>
         <p>{formatEventDate(date)}</p>
         <p className="text-muted">{detail}</p>
       </GiftTag>

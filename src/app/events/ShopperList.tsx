@@ -28,14 +28,14 @@ export function ShopperList({ ownerName, items, spentCents, archived }: ShopperL
       <div
         role="status"
         aria-label={`Your spending on ${ownerName}`}
-        className="flex items-baseline justify-between gap-4 pb-4"
+        className="flex flex-wrap items-baseline justify-between gap-x-4 pb-4"
       >
         <span className="text-muted min-w-0 wrap-anywhere">You’ve spent on {ownerName}</span>
         <span className="text-3xl font-bold tracking-tight tabular-nums">{formatCents(spentCents)}</span>
       </div>
       <ul className="border-line divide-line divide-y border-t">
         {items.map((item) => (
-          <li key={item.id} className="grid gap-3 py-5">
+          <li key={item.id} className="grid grid-cols-1 gap-3 py-5">
             <ItemDetails item={item} />
             <PurchaseControls item={item} ownerName={ownerName} archived={archived} />
           </li>
@@ -60,7 +60,7 @@ function PurchaseControls({ item, ownerName, archived }: PurchaseControlsProps) 
   const stayHere = () => group.current?.focus();
 
   return (
-    <div ref={group} role="group" aria-label={`Buying ${name}`} tabIndex={-1} className="grid gap-3 outline-none">
+    <div ref={group} role="group" aria-label={`Buying ${name}`} tabIndex={-1} className="grid grid-cols-1 gap-3 outline-none">
       {purchase.status === 'available' && !archived && (
         <button
           type="button"
@@ -78,8 +78,8 @@ function PurchaseControls({ item, ownerName, archived }: PurchaseControlsProps) 
         </p>
       )}
       {purchase.status === 'bought-by-you' && (
-        <div className="bg-surface grid gap-3 rounded-2xl p-4">
-          <div className="flex min-h-11 items-center justify-between gap-2">
+        <div className="bg-surface grid grid-cols-1 gap-3 rounded-2xl p-4">
+          <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-2">
             <p className="text-accent flex items-center gap-2 font-semibold">
               <Icon name="check" />
               <span>{describeOwnPurchase(purchase.pricePaidCents, archived)}</span>
@@ -133,7 +133,7 @@ function PricePaid({ itemId, cents, change }: PricePaidProps) {
   return (
     <form
       noValidate
-      className="flex items-start gap-2"
+      className="flex flex-wrap items-end gap-2"
       onSubmit={(event) => {
         event.preventDefault();
         const price = parsePrice(text);
@@ -147,7 +147,7 @@ function PricePaid({ itemId, cents, change }: PricePaidProps) {
         });
       }}
     >
-      <div className="min-w-0 flex-1 sm:max-w-60">
+      <div className="min-w-40 flex-1 sm:max-w-60">
         <TextField
           label="Price you paid (optional)"
           inputMode="decimal"
@@ -160,7 +160,7 @@ function PricePaid({ itemId, cents, change }: PricePaidProps) {
           }}
         />
       </div>
-      <button type="submit" disabled={change.busy} className={`${buttonStyles.secondary} mt-7.5`}>
+      <button type="submit" disabled={change.busy} className={`${buttonStyles.secondary}`}>
         {state === 'saved' ? 'Saved' : 'Save price'}
       </button>
     </form>

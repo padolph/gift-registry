@@ -15,7 +15,7 @@ export function buildContentSecurityPolicy({ nonce, isDevelopment }: PolicyOptio
     "default-src 'self'",
     `script-src ${scriptSources.join(' ')}`,
     `style-src ${styleSources.join(' ')}`,
-    "img-src 'self' data: blob:",
+    "img-src 'self'",
     "font-src 'self'",
     "connect-src 'self'",
     "object-src 'none'",
