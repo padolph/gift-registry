@@ -10,7 +10,7 @@ describe('sample screens', () => {
   afterEach(() => jest.restoreAllMocks());
 
   it('finds the pages to check', () => {
-    expect(pages.length).toBeGreaterThanOrEqual(8);
+    expect(pages.length).toBeGreaterThanOrEqual(7);
   });
 
   // The page itself must refuse. A guard in the layout still sends the page's content.

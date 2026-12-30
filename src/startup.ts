@@ -1,9 +1,11 @@
+import { getAuth } from '@/lib/auth';
 import { checkDatabase } from '@/lib/registry';
 
-/** Stops the server right away if the database can't be opened or updated. */
+/** Stops the server right away if the database or the settings are unusable. */
 try {
   await checkDatabase();
+  getAuth();
 } catch (error) {
-  console.error('The database could not be opened.', error);
+  console.error('The app could not start.', error);
   process.exit(1);
 }

@@ -70,9 +70,12 @@ jobs:
           query() { docker compose exec -T app node -e "
             const db = require('better-sqlite3')(process.env.DATABASE_PATH);
             $1"; }
-          query "db.prepare(\"INSERT INTO User (id, name, updatedAt) VALUES ('kept', 'Sample', '2027-01-01T00:00:00.000Z')\").run()"
+          docker compose exec -T app node admin-link.mjs Sam | grep --quiet '^https://localhost/invite#'
+          secret="$(docker compose exec -T app sha256sum data/auth-secret)"
           docker compose up --detach --force-recreate --wait --wait-timeout 60 app
-          test "$(query "console.log(db.prepare('SELECT name FROM User').get().name)")" = Sample
+          test "$(query "console.log(db.prepare('SELECT name FROM User').get().name)")" = Sam
+          test "$(docker compose exec -T app sha256sum data/auth-secret)" = "$secret"
+          test "$(docker compose exec -T app stat -c %a /app/data/auth-secret)" = 600
           test "$(docker compose exec -T app stat -c %a /app/data)" = 700
           if docker compose exec -T app test -e node_modules/prisma; then echo "The Prisma tool is in the image"; exit 1; fi
       - run: npm run test:e2e

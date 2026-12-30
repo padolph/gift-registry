@@ -11,6 +11,7 @@
 * **Mutations via Server Actions:** Use Server Actions for all mutations, in files that start with `"use server"`.
 * **Every Action Defends Itself:** A Server Action can be called directly by anyone. Each one checks the session, the user's role and access to the event, and validates its input. `src/proxy.ts` is not an authorization layer.
 * **Every Page Defends Itself:** Check access at the top of each page, before loading data. A layout that calls `notFound()` or `redirect()` does not protect the page inside it: Next.js still renders the page and sends its content in the response.
+* **Who Is Signed In:** Start every protected page and action with `requireViewer()` from `@/lib/auth`, and pass the ID it returns to `registry`. Never take a user ID from a form or an address.
 * **Result Shape:** Actions return `{ success: true, ... }` or `{ success: false, error }`.
 
 ## Security Headers

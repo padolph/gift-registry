@@ -29,9 +29,10 @@ The project standards in the `.ai/` directory are the single source of truth and
 ## Commands
 * Install: `npm ci`
 * Dev server: `npm run dev`
-* Unit tests: `npm test`, single file: `npx jest path/to/file.test.ts`
+* Unit tests: `npm test`, single file: `npm test -- path/to/file.test.ts`
 * Browser tests: `npm run build`, then `npm run test:e2e` (first time: `npx playwright install chromium webkit`)
 * Database change: edit `prisma/schema.prisma`, run `npm run db:migration -- short_name`, and read the SQL it writes. Never edit a migration that has been merged.
+* Sign in locally: `node scripts/admin-link.mjs "Sam"` prints a link for the dev server
 * Lint: `npm run lint`
 * Typecheck: `npm run typecheck`
 

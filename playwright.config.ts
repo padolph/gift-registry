@@ -17,7 +17,14 @@ export default defineConfig({
     trace: 'on-first-retry',
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'desktop',
+      use: {
+        ...devices['Desktop Chrome'],
+        // Chrome refuses passkeys on a site whose certificate it doesn't trust.
+        launchOptions: { args: externalUrl ? ['--ignore-certificate-errors'] : [] },
+      },
+    },
     { name: 'phone', use: { ...devices['iPhone 15'] } },
   ],
   webServer: externalUrl
@@ -29,6 +36,7 @@ export default defineConfig({
           PORT: '3100',
           HOSTNAME: 'localhost',
           DESIGN_PREVIEW: '1',
+          SITE_URL: 'http://localhost:3100',
           DATABASE_PATH: path.resolve('test-results/e2e.db'),
         },
         url: 'http://localhost:3100/api/health',

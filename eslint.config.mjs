@@ -8,17 +8,18 @@ export default defineConfig([
   ...nextTs,
   pluginSecurity.configs.recommended,
   {
-    // Pages and actions must go through src/lib/registry, which decides who may see what.
+    // Pages and actions must go through src/lib/registry, which decides who may see what,
+    // and src/lib/auth, which decides who is signed in.
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/lib/database/**", "src/lib/registry/**"],
+    ignores: ["src/lib/auth/**", "src/lib/database/**", "src/lib/registry/**", "src/lib/testing/**"],
     rules: {
       "no-restricted-imports": [
         "error",
         {
           patterns: [
             {
-              group: ["**/generated/prisma/**", "@prisma/*", "better-sqlite3", "**/lib/database/**", "**/lib/registry/*"],
-              message: "Read and write data through @/lib/registry so the visibility rules apply.",
+              group: ["**/generated/prisma/**", "@prisma/*", "better-sqlite3", "**/lib/database/**", "**/lib/registry/*", "**/lib/auth/*"],
+              message: "Use @/lib/registry and @/lib/auth so the visibility and sign-in rules apply.",
             },
           ],
         },
@@ -27,7 +28,7 @@ export default defineConfig([
   },
   {
     // These files read paths set by the server's owner or a test, never by a user.
-    files: ["scripts/**", "src/lib/database/**", "src/lib/registry/__tests__/**"],
+    files: ["scripts/**", "src/lib/auth/**", "src/lib/database/**", "src/lib/testing/**"],
     rules: { "security/detect-non-literal-fs-filename": "off" },
   },
   globalIgnores([

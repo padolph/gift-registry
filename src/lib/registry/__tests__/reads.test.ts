@@ -1,6 +1,6 @@
 import { AccessError } from '../access';
 import { getEvent, getList, getShopping, listEvents } from '../reads';
-import { createFamily, openTestDatabase, type TestDatabase } from './family';
+import { createFamily, openTestDatabase, type TestDatabase } from '@/lib/testing/family';
 
 let test: TestDatabase;
 let family: Awaited<ReturnType<typeof createFamily>>;
