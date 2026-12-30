@@ -1,0 +1,30 @@
+import { defineConfig, devices } from '@playwright/test';
+
+/** Set BASE_URL to test a running deployment instead of a local build. */
+const externalUrl = process.env.BASE_URL;
+
+export default defineConfig({
+  testDir: './e2e',
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
+  use: {
+    baseURL: externalUrl ?? 'http://localhost:3100',
+    // The Compose test uses a certificate from Caddy's own local authority.
+    ignoreHTTPSErrors: !!externalUrl,
+    trace: 'on-first-retry',
+  },
+  projects: [
+    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
+    { name: 'phone', use: { ...devices['iPhone 15'] } },
+  ],
+  webServer: externalUrl
+    ? undefined
+    : {
+        // The same standalone server that the Docker image runs.
+        command: 'npm run start',
+        env: { PORT: '3100', HOSTNAME: 'localhost' },
+        url: 'http://localhost:3100/api/health',
+      },
+});

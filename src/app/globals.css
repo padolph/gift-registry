@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+/* Placeholder colors. The full theme arrives with the design step. */
+:root {
+  --background: #fbfaf8;
+  --foreground: #1d1b1a;
+  --muted: #625d59;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #161413;
+    --foreground: #f3f0ed;
+    --muted: #aca59f;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+}

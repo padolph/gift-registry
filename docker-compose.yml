@@ -1,0 +1,53 @@
+# Runs the app behind Caddy, which gets and renews a Let's Encrypt certificate.
+# Copy .env.sample to .env and set SITE_ADDRESS before starting.
+name: gift-registry
+
+services:
+  app:
+    image: ghcr.io/padolph/gift-registry:${APP_VERSION:-latest}
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache:uid=1000,gid=1000,mode=0700
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    pids_limit: 200
+    # No published ports: the app is reachable only through Caddy, and it cannot
+    # reach the internet.
+    networks: [backend]
+
+  caddy:
+    image: caddy:2.11.9@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS in .env, for example gifts.example.com}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Holds the certificates. Keep it, or Let's Encrypt rate limits may apply.
+      - caddy-data:/data
+      - caddy-config:/config
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    networks: [backend, public]
+
+networks:
+  public:
+  backend:
+    internal: true
+
+volumes:
+  caddy-data:
+  caddy-config:

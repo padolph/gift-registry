@@ -1,0 +1,21 @@
+# Next.js Coding Standards (App Router)
+
+## Architecture & Routing
+* **App Router Exclusively:** Use the `src/app` directory. Do not use the legacy `pages` directory.
+* **Component Default:** Treat all components as React Server Components by default.
+* **Client Boundary:** Use `"use client"` only when necessary (state, effects, event handlers or browser APIs), and push it as far down the tree as possible.
+* **Props Are Public:** Everything passed from a Server Component to a Client Component is sent to the browser. Pass only the fields the viewer may see, never a whole database row.
+
+## Data Fetching & Mutations
+* **Direct Database Access:** Query the database from Server Components through `src/lib`. Do not build internal REST routes just to feed the UI.
+* **Mutations via Server Actions:** Use Server Actions for all mutations, in files that start with `"use server"`.
+* **Every Action Defends Itself:** A Server Action can be called directly by anyone. Each one checks the session, the user's role and access to the event, and validates its input. `src/proxy.ts` is not an authorization layer.
+* **Result Shape:** Actions return `{ success: true, ... }` or `{ success: false, error }`.
+
+## Security Headers
+* `src/proxy.ts` sets a Content Security Policy with a fresh nonce for each request, so pages render dynamically. Do not add `'unsafe-inline'` or `'unsafe-eval'` for scripts in production.
+
+## Stability & Predictability
+* **No Experimental Features:** Use only stable Next.js features.
+* **Simple State:** Prefer URL search parameters and React state. Do not add a global state library.
+* **Cache Invalidation:** Call `revalidatePath` after a mutation.
