@@ -26,5 +26,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      - name: Check that the migrations match the schema
+        run: npm run db:check
       - name: Check for vulnerable production dependencies
         run: npm audit --omit=dev --audit-level=high

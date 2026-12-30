@@ -7,7 +7,7 @@
 * **Props Are Public:** Everything passed from a Server Component to a Client Component is sent to the browser. Pass only the fields the viewer may see, never a whole database row.
 
 ## Data Fetching & Mutations
-* **Direct Database Access:** Query the database from Server Components through `src/lib`. Do not build internal REST routes just to feed the UI.
+* **One Doorway to the Data:** Server Components and actions read and write through `registry` from `@/lib/registry`. The linter blocks any other route to the database. Do not build internal REST routes just to feed the UI.
 * **Mutations via Server Actions:** Use Server Actions for all mutations, in files that start with `"use server"`.
 * **Every Action Defends Itself:** A Server Action can be called directly by anyone. Each one checks the session, the user's role and access to the event, and validates its input. `src/proxy.ts` is not an authorization layer.
 * **Every Page Defends Itself:** Check access at the top of each page, before loading data. A layout that calls `notFound()` or `redirect()` does not protect the page inside it: Next.js still renders the page and sends its content in the response.

@@ -60,9 +60,21 @@ jobs:
       - name: Check that the app container is locked down
         run: |
           test "$(docker compose exec -T app id -u)" = 1000
-          ! docker compose exec -T app touch /app/server.js
-          ! docker compose exec -T app touch /app/new-file
+          # A leading "!" would not fail the step, so check these explicitly.
+          for file in /app/server.js /app/new-file /app/prisma/new-file; do
+            if docker compose exec -T app touch "$file"; then echo "The app can write to $file"; exit 1; fi
+          done
           test -z "$(docker compose port app 3000 2>/dev/null | grep -v ':0$')"
+      - name: Check that data survives replacing the container
+        run: |
+          query() { docker compose exec -T app node -e "
+            const db = require('better-sqlite3')(process.env.DATABASE_PATH);
+            $1"; }
+          query "db.prepare(\"INSERT INTO User (id, name, updatedAt) VALUES ('kept', 'Sample', '2027-01-01T00:00:00.000Z')\").run()"
+          docker compose up --detach --force-recreate --wait --wait-timeout 60 app
+          test "$(query "console.log(db.prepare('SELECT name FROM User').get().name)")" = Sample
+          test "$(docker compose exec -T app stat -c %a /app/data)" = 700
+          if docker compose exec -T app test -e node_modules/prisma; then echo "The Prisma tool is in the image"; exit 1; fi
       - run: npm run test:e2e
         env:
           BASE_URL: https://localhost

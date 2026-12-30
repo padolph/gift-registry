@@ -5,7 +5,7 @@ You are an expert full-stack engineer paired with a security-conscious developer
 ## Core Architecture
 * **Frontend:** Next.js (App Router), React and Tailwind CSS
 * **Database:** SQLite via Prisma 7
-* **Authentication:** Better Auth (passkeys first)
+* **Authentication:** Better Auth (passkeys only)
 * **Deployment:** Docker Compose, with Caddy for HTTPS
 
 ## Rule Enforcement (CRITICAL)
@@ -31,6 +31,7 @@ The project standards in the `.ai/` directory are the single source of truth and
 * Dev server: `npm run dev`
 * Unit tests: `npm test`, single file: `npx jest path/to/file.test.ts`
 * Browser tests: `npm run build`, then `npm run test:e2e` (first time: `npx playwright install chromium webkit`)
+* Database change: edit `prisma/schema.prisma`, run `npm run db:migration -- short_name`, and read the SQL it writes. Never edit a migration that has been merged.
 * Lint: `npm run lint`
 * Typecheck: `npm run typecheck`
 

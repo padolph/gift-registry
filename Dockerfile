@@ -1,8 +1,9 @@
 # Stage 1: install dependencies
 FROM node:24.24.0-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS deps
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci --ignore-scripts
+COPY package.json package-lock.json prisma7.config.ts ./
+COPY prisma ./prisma
+RUN npm ci
 
 # Stage 2: build the application
 FROM node:24.24.0-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS builder
@@ -26,6 +27,10 @@ RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 # Owned by root, so the running app cannot change its own code.
 COPY --from=builder /app/.next/standalone ./
+
+# The only place the app can write. Compose mounts a volume here.
+ENV DATABASE_PATH=/app/data/gift-registry.db
+RUN mkdir data && chown node:node data && chmod 700 data
 
 USER node
 EXPOSE 3000

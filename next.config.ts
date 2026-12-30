@@ -3,6 +3,8 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
+  // Stops `next dev` from adding upgrade instructions to AGENTS.md.
+  experimental: { agentUpgrade: false },
   headers() {
     return Promise.resolve([
       {
