@@ -75,6 +75,20 @@
     outline-offset: 2px;
   }
 
+  /* iPhones give date fields their own width, height and centered text, so an empty one
+     runs off the screen. Only a real iPhone or its simulator shows this. */
+  input[type="date"] {
+    appearance: none;
+    min-width: 0;
+    text-align: start;
+
+    &::-webkit-date-and-time-value {
+      min-height: 1.5em;
+      line-height: 1.5;
+      text-align: start;
+    }
+  }
+
   button:not(:disabled) {
     cursor: pointer;
   }
