@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/padolph/gift-registry/compare/v0.3.0...v0.4.0) (2026-12-30)
+
+
+### Features
+
+* let admins delete events ([#18](https://github.com/padolph/gift-registry/issues/18)) ([e96b59b](https://github.com/padolph/gift-registry/commit/e96b59b123cb29ced21ef646f9676623ed8570eb))
+
 ## [0.3.0](https://github.com/padolph/gift-registry/compare/v0.2.0...v0.3.0) (2026-12-30)
 
 
