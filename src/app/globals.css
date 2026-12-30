@@ -1,22 +1,83 @@
 @import "tailwindcss";
 
-/* Placeholder colors. The full theme arrives with the design step. */
 :root {
-  --background: #fbfaf8;
-  --foreground: #1d1b1a;
-  --muted: #625d59;
+  color-scheme: light dark;
+  --background: light-dark(#ffffff, #131316);
+  --surface: light-dark(#f4f4f6, #1e1e23);
+  --foreground: light-dark(#17171c, #f3f3f6);
+  --muted: light-dark(#5a5a66, #a8a8b4);
+  --line: light-dark(#dfdfe6, #34343c);
+  --danger: light-dark(#b3201f, #ff9c94);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #161413;
-    --foreground: #f3f0ed;
-    --muted: #aca59f;
-  }
+/* Wrapping papers. --accent is for text and buttons and meets AA on the background. */
+:root,
+[data-wrap="confetti"] {
+  --paper: #2446cf;
+  --motif: #ffffff;
+  --motif-2: #ff8160;
+  --ribbon: #ffce3a;
+  --ribbon-shade: #e0a512;
+  --accent: light-dark(#2446cf, #a3b5ff);
+  --on-accent: light-dark(#ffffff, #0d1a57);
+}
+
+[data-wrap="pine"] {
+  --paper: #0d4a38;
+  --motif: #2c7b60;
+  --motif-2: #e9d9a6;
+  --ribbon: #de3b30;
+  --ribbon-shade: #ab221a;
+  --accent: light-dark(#0f5c45, #7fd6b3);
+  --on-accent: light-dark(#ffffff, #06281e);
+}
+
+[data-wrap="stripe"] {
+  --paper: #f9ccd6;
+  --motif: #ee6f8d;
+  --motif-2: #ffffff;
+  --ribbon: #8c1741;
+  --ribbon-shade: #640c2c;
+  --accent: light-dark(#a81d4c, #ffa3bb);
+  --on-accent: light-dark(#ffffff, #46061d);
+}
+
+[data-wrap="stars"] {
+  --paper: #1a2152;
+  --motif: #7f8fe6;
+  --motif-2: #f4f1e4;
+  --ribbon: #c4cdf5;
+  --ribbon-shade: #94a1dc;
+  --accent: light-dark(#3a47a3, #b1bcff);
+  --on-accent: light-dark(#ffffff, #10163f);
 }
 
 @theme inline {
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
   --color-background: var(--background);
+  --color-surface: var(--surface);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-danger: var(--danger);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+}
+
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition-duration: 0s !important;
+      animation-duration: 0s !important;
+    }
+  }
 }

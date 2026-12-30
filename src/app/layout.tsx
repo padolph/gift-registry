@@ -1,6 +1,10 @@
 import type { Metadata, Viewport } from 'next';
+import { Figtree } from 'next/font/google';
 import { connection } from 'next/server';
 import './globals.css';
+
+// Downloaded at build time and served from this site, never from Google.
+const figtree = Figtree({ subsets: ['latin'], variable: '--font-figtree' });
 
 export const metadata: Metadata = {
   title: 'Gift Registry',
@@ -10,6 +14,11 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   colorScheme: 'light dark',
+  viewportFit: 'cover',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#131316' },
+  ],
 };
 
 interface RootLayoutProps {
@@ -21,8 +30,8 @@ export default async function RootLayout({ children }: RootLayoutProps) {
   await connection();
 
   return (
-    <html lang="en">
-      <body className="bg-background text-foreground antialiased">{children}</body>
+    <html lang="en" className={figtree.variable}>
+      <body className="bg-background text-foreground font-sans antialiased">{children}</body>
     </html>
   );
 }

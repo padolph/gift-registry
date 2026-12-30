@@ -24,7 +24,7 @@ export default defineConfig({
     : {
         // The same standalone server that the Docker image runs.
         command: 'npm run start',
-        env: { PORT: '3100', HOSTNAME: 'localhost' },
+        env: { PORT: '3100', HOSTNAME: 'localhost', DESIGN_PREVIEW: '1' },
         url: 'http://localhost:3100/api/health',
       },
 });

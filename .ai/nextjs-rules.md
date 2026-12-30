@@ -10,10 +10,12 @@
 * **Direct Database Access:** Query the database from Server Components through `src/lib`. Do not build internal REST routes just to feed the UI.
 * **Mutations via Server Actions:** Use Server Actions for all mutations, in files that start with `"use server"`.
 * **Every Action Defends Itself:** A Server Action can be called directly by anyone. Each one checks the session, the user's role and access to the event, and validates its input. `src/proxy.ts` is not an authorization layer.
+* **Every Page Defends Itself:** Check access at the top of each page, before loading data. A layout that calls `notFound()` or `redirect()` does not protect the page inside it: Next.js still renders the page and sends its content in the response.
 * **Result Shape:** Actions return `{ success: true, ... }` or `{ success: false, error }`.
 
 ## Security Headers
 * `src/proxy.ts` sets a Content Security Policy with a fresh nonce for each request, so pages render dynamically. Do not add `'unsafe-inline'` or `'unsafe-eval'` for scripts in production.
+* The policy also blocks inline styles, so never use the `style` prop. Use Tailwind classes, `data-` attributes, or SVG attributes.
 
 ## Stability & Predictability
 * **No Experimental Features:** Use only stable Next.js features.
