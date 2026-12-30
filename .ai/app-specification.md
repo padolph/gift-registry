@@ -1,0 +1,53 @@
+# App Specification: Family Gift Registry
+
+A private, invite-only web app. Family members keep gift lists for an event, and
+other members mark what they have bought so nobody buys the same gift twice.
+
+## Vocabulary
+* **User:** someone with an account. A user may also be an **admin**.
+* **Event:** an occasion such as a holiday or a birthday.
+* **List owner:** a user who is allowed to have a list in an event.
+* **Item:** one row on an owner's list.
+* **Purchase:** the record that a user bought an item, with an optional price paid.
+* **Buyer:** the user who made a purchase.
+
+## Visibility Rules (CRITICAL)
+Surprises are the point of the app. A leak here is a security bug.
+
+| Viewer | May receive |
+|---|---|
+| List owner | Their own items. Never any purchase status, count, timestamp or hint. |
+| Other users | Items, and whether each one is bought. Never the buyer or the price paid. |
+| Buyer | Also their own purchases, prices paid and totals. |
+| Admin | Exactly what they would receive as an ordinary user. Never more. |
+
+1. **Omit, never hide.** Data a viewer may not see must not be in the response at all, including Server Component payloads, Server Action results, error messages and logs.
+2. **One gateway.** Every read of items or purchases goes through the shared visibility module. Pages and actions must not query those tables directly.
+3. **No side channels.** Owners must not be able to infer a purchase from ordering, updated times, counts, error text or a refused edit or delete.
+4. **Prove it.** Any change that touches items or purchases needs a test that checks the raw response for each kind of viewer.
+
+## Use Cases
+1. **Users:** admins add, deactivate, promote, demote and re-invite users. The last active admin cannot be removed or demoted. Users are deactivated, not deleted.
+2. **Events:** admins create events with a name and date, and choose who may have a list (everyone, or selected users). All active users can view every event. An archived event is read-only.
+3. **Lists:** an owner adds, edits, reorders and removes items. An item has a name and description, plus an optional link, price and comment.
+4. **Buying:** a user marks another user's item as bought, optionally with the price paid, and can undo it. An item has at most one purchase, enforced by a unique constraint in the database rather than by a check beforehand.
+5. **Changing a bought item:** if the owner edits it, the buyer sees that it changed. If the owner removes it, it vanishes for the owner but the buyer still sees it, marked as removed. The owner gets no hint either way.
+6. **Totals:** a buyer sees what they spent per person and per event. Nobody else does.
+7. **Backup:** an admin downloads a single file encrypted with a passphrase. The server also keeps nightly copies.
+8. **Restore:** the file is validated before anything changes, a safety copy of the current data is saved, all data is replaced, and everyone is signed out.
+
+## Sign-in Rules
+* No public sign-up. An admin creates the user and shares a one-time invite link outside the app.
+* Invite links expire after 72 hours, work once, and are stored only as hashes.
+* Passkeys are the main method, with user verification required. The fallback is a password of at least 15 characters **and** an authenticator app; a password alone never grants access.
+* A new invite for an existing user replaces their credentials and ends their sessions.
+* Backup, restore and user management require a recent sign-in.
+* A command-line recovery tool issues an invite if every admin is locked out.
+* An audit log records sign-ins and admin actions. It never records purchases.
+
+## Data Rules
+* Store money as whole cents in integers. Never use floating point for money.
+* Links must be `http` or `https`. The server never fetches a user-supplied link.
+
+## Out of Scope for Version 1
+Surprise gifts added by others, quantities and group gifts, automatic product lookup, and email.
