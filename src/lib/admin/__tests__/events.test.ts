@@ -1,9 +1,10 @@
 import type { Viewer } from '@/lib/auth/account';
-import { getEvent, listEvents } from '@/lib/registry/reads';
+import { getEvent, getShopping, listEvents } from '@/lib/registry/reads';
 import { createFamily, openTestDatabase, type TestDatabase } from '@/lib/testing/family';
-import { addEvent, changeEvent, getEventSettings, setArchived, type EventInput } from '../events';
+import { addEvent, changeEvent, deleteEvent, getEventSettings, setArchived, type EventInput } from '../events';
 
 let test: TestDatabase;
+let family: Awaited<ReturnType<typeof createFamily>>;
 // Events don't need a recent sign-in.
 const dad: Viewer = { id: 'user-dad', name: 'Dad', isAdmin: true, sessionId: 's', signedInRecently: false };
 const nora: Viewer = { ...dad, id: 'user-nora', name: 'Nora' };
@@ -11,7 +12,7 @@ const reunion: EventInput = { name: 'Reunion', date: '2028-07-04', wrap: 'stars'
 
 beforeEach(async () => {
   test = openTestDatabase();
-  await createFamily(test.db);
+  family = await createFamily(test.db);
 });
 afterEach(() => test.close());
 
@@ -79,6 +80,61 @@ it('makes an archived event read-only until it is reopened', async () => {
   expect((await getEventSettings(test.db, dad, 'event-holiday')).name).toBe('Winter holiday');
   await setArchived(test.db, dad, 'event-holiday', false);
   expect(await changeEvent(test.db, dad, 'event-holiday', reunion)).toMatchObject({ success: true });
+});
+
+describe('deleting an event', () => {
+  const recentDad = { ...dad, signedInRecently: true };
+  const everything = async () =>
+    JSON.stringify([
+      await test.db.event.findMany(),
+      await test.db.eventListOwner.findMany(),
+      await test.db.item.findMany(),
+      await test.db.purchase.findMany(),
+      await test.db.auditEntry.findMany(),
+    ]);
+
+  it('needs an admin who signed in recently', async () => {
+    const before = await everything();
+    await expect(deleteEvent(test.db, { ...nora, signedInRecently: true }, 'event-holiday')).rejects.toThrow('Not found');
+    expect(await deleteEvent(test.db, dad, 'event-holiday')).toMatchObject({ success: false, code: 'SIGN_IN_AGAIN' });
+    await expect(deleteEvent(test.db, recentDad, 'event-none')).rejects.toThrow('Not found');
+    expect(await everything()).toBe(before);
+  });
+
+  it.each([false, true])('removes its lists and purchases, and nothing from other events (archived: %s)', async (archived) => {
+    await family.buy('nora-mug', 'user-theo', 3000);
+    await family.buy('dad-skillet', 'user-june', 4000);
+    await family.buy('nora-kite', 'user-theo', 1500);
+    await test.db.item.update({ where: { id: 'nora-book' }, data: { removedAt: new Date() } });
+    await setArchived(test.db, dad, 'event-holiday', archived);
+    expect(await deleteEvent(test.db, recentDad, 'event-holiday')).toEqual({ success: true });
+
+    expect((await test.db.event.findMany()).map(({ id }) => id)).toEqual(['event-birthday']);
+    expect((await test.db.item.findMany()).map(({ id }) => id)).toEqual(['nora-kite']);
+    expect((await test.db.purchase.findMany()).map(({ itemId }) => itemId)).toEqual(['nora-kite']);
+    expect((await getShopping(test.db, 'user-theo')).events.map(({ event }) => event.id)).toEqual(['event-birthday']);
+    await expect(getEvent(test.db, 'user-theo', 'event-holiday')).rejects.toThrow('Not found');
+  });
+
+  it('works when only some people have a list', async () => {
+    expect(await deleteEvent(test.db, recentDad, 'event-birthday')).toEqual({ success: true });
+    expect(await test.db.eventListOwner.count()).toBe(0);
+  });
+
+  it('answers the same whether or not anything was bought', async () => {
+    await family.buy('dad-skillet', 'user-june', 4000);
+    const bought = await deleteEvent(test.db, recentDad, 'event-holiday');
+    expect(bought).toEqual(await deleteEvent(test.db, recentDad, 'event-birthday'));
+  });
+
+  it('keeps the audit log', async () => {
+    await setArchived(test.db, dad, 'event-holiday', true);
+    await deleteEvent(test.db, recentDad, 'event-holiday');
+    expect(await test.db.auditEntry.findMany({ select: { action: true, actorId: true, eventId: true } })).toEqual([
+      { action: 'EVENT_ARCHIVED', actorId: 'user-dad', eventId: null },
+      { action: 'EVENT_DELETED', actorId: 'user-dad', eventId: null },
+    ]);
+  });
 });
 
 it('never looks at purchases', async () => {

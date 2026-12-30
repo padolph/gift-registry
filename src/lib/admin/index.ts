@@ -21,6 +21,7 @@ export const admin = {
   changeEvent: (viewer: Viewer, id: string, input: EventInput) => events.changeEvent(getDatabase(), viewer, id, input),
   setArchived: (viewer: Viewer, id: string, archived: boolean) =>
     events.setArchived(getDatabase(), viewer, id, archived),
+  deleteEvent: (viewer: Viewer, id: string) => events.deleteEvent(getDatabase(), viewer, id),
 };
 
 export type { EventSettings } from './events';

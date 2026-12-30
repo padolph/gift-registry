@@ -228,6 +228,27 @@ test('an admin adds an event and a person, who joins and later loses access', as
     await checkBothSizes();
   });
 
+  await test.step('delete an archived event and an active one', async () => {
+    const archivedAddress = page.url().replace('/admin', '');
+    await page.getByRole('button', { name: 'Delete event' }).click();
+    await checkBothSizes();
+    await page.getByRole('button', { name: `Delete ${party}` }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Admin' })).toBeVisible();
+    await expect(page.getByRole('link', { name: party })).toHaveCount(0);
+    expect((await page.request.get(archivedAddress)).status()).toBe(404);
+
+    const mistake = `Mistake ${suffix}`;
+    await addEvent(page, mistake);
+    await page.getByRole('link', { name: mistake }).click();
+    await page.getByRole('button', { name: 'Delete event' }).click();
+    await page.getByRole('button', { name: `Delete ${mistake}` }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Admin' })).toBeVisible();
+    await expect(page.getByRole('link', { name: mistake })).toHaveCount(0);
+    await page.getByRole('link', { name: 'Events' }).click();
+    await expect(page.getByRole('heading', { name: 'Coming up' })).toBeVisible();
+    await expect(page.getByText(mistake)).toHaveCount(0);
+  });
+
   await theirs.close();
   expect(problems).toEqual([]);
 });

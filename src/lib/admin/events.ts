@@ -2,8 +2,9 @@ import type { Viewer } from '@/lib/auth/account';
 import { recordAudit } from '@/lib/auth/audit';
 import type { Database, Queryable } from '@/lib/database/database';
 import { requireEvent } from '@/lib/registry/access';
+import { eraseEvent } from '@/lib/registry/events';
 import type { Wrap } from '@/lib/wraps';
-import { asAdmin, requireAdmin } from './access';
+import { asAdmin, asRecentAdmin, requireAdmin } from './access';
 import type { EventInput } from './input';
 import { failure, type AdminResult } from './result';
 
@@ -101,6 +102,16 @@ export function setArchived(db: Database, viewer: Viewer, id: string, archived: 
     await requireEvent(tx, id);
     await tx.event.update({ where: { id }, data: { archivedAt: archived ? new Date() : null } });
     await recordAudit(tx, { action: archived ? 'EVENT_ARCHIVED' : 'EVENT_REOPENED', actorId: viewer.id, eventId: id });
+    return { success: true };
+  });
+}
+
+/** Can't be undone, so it needs a recent sign-in, unlike other changes to events. */
+export function deleteEvent(db: Database, viewer: Viewer, id: string): Promise<AdminResult> {
+  return asRecentAdmin(db, viewer, async (tx) => {
+    await requireEvent(tx, id);
+    await eraseEvent(tx, id);
+    await recordAudit(tx, { action: 'EVENT_DELETED', actorId: viewer.id });
     return { success: true };
   });
 }

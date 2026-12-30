@@ -3,6 +3,7 @@ import { admin } from '@/lib/admin';
 import { requireAdminViewer } from '@/lib/auth';
 import { orNotFound } from '../../../orNotFound';
 import { AdminPage } from '../../AdminPage';
+import { DeleteEvent } from '../DeleteEvent';
 import { EventForm } from '../EventForm';
 
 export const metadata: Metadata = { title: 'Event – Gift Registry' };
@@ -22,6 +23,7 @@ export default async function EventSettingsPage({ params }: EventSettingsPagePro
         event={event}
         people={people.filter(({ status }) => status !== 'off').map(({ id, name }) => ({ id, name }))}
       />
+      <DeleteEvent id={event.id} name={event.name} />
     </AdminPage>
   );
 }
