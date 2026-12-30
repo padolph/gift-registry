@@ -33,8 +33,8 @@ export async function addDevice(page: Page) {
 }
 
 /** Opens an invite link on a new device and creates a passkey there. */
-export async function join(browser: Browser, link: string, viewport = { width: 393, height: 852 }): Promise<Page> {
-  const page = await (await browser.newContext({ viewport })).newPage();
+export async function join(browser: Browser, link: string, viewport = { width: 393, height: 852 }, deviceScaleFactor = 1): Promise<Page> {
+  const page = await (await browser.newContext({ viewport, deviceScaleFactor })).newPage();
   await addDevice(page);
   await page.goto(link);
   await page.getByRole('button', { name: 'Create my passkey' }).click();
@@ -63,15 +63,16 @@ export async function addEvent(page: Page, name: string, paper = 'Pine'): Promis
 
 interface Gift {
   name: string;
+  description?: string;
   price?: string;
   link?: string;
 }
 
 /** Adds a gift from the owner's list page. */
-export async function addGift(page: Page, { name, price = '', link = '' }: Gift): Promise<void> {
+export async function addGift(page: Page, { name, description = `About the ${name}`, price = '', link = '' }: Gift): Promise<void> {
   await page.getByRole('button', { name: 'Add a gift' }).click();
   await page.getByLabel('Name').fill(name);
-  await page.getByLabel('Description').fill(`About the ${name}`);
+  await page.getByLabel('Description').fill(description);
   await page.getByLabel('Price (optional)').fill(price);
   await page.getByLabel('Link (optional)').fill(link);
   await page.getByRole('button', { name: 'Add to list' }).click();
