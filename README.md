@@ -140,6 +140,21 @@ Then use the Admin page to add your family and send each person their own link.
 
 If an admin ever loses every device, run the same command with their name. It turns off their old passkeys and prints a new link.
 
+## Updating
+
+1. On the Admin page, download a [backup](#backups). An update can change the database, and an older version can't open it afterwards.
+2. If you cloned this repository, run `git pull` to get any changes to the setup files.
+3. Download the latest release and restart:
+
+   ```bash
+   docker compose pull
+   docker compose up -d --wait
+   ```
+
+The number next to the name at the top of the site shows which version is running. Nothing updates by itself, not even when the server restarts.
+
+To choose a version yourself, set `APP_VERSION` in `.env` to one from the [releases page](https://github.com/padolph/gift-registry/releases), such as `v0.4.0`, and run the same commands. If you go back to a version from before a database change, start with an empty data volume and restore a backup made with that version or an older one.
+
 ## Backups
 
 On the Admin page, an admin can download everything as one encrypted file and restore it later, on the same server or a new one. Keep the file and its passphrase somewhere other than the server. If you move to a new server, keep the same address, because passkeys only work on the address where they were made.
