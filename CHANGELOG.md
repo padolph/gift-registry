@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/padolph/gift-registry/compare/v0.2.0...v0.3.0) (2026-12-30)
+
+
+### Features
+
+* show the version next to the name ([#16](https://github.com/padolph/gift-registry/issues/16)) ([fb11ea0](https://github.com/padolph/gift-registry/commit/fb11ea0a75871f2644a11ec5ed263f9519fa7df0))
+
 ## [0.2.0](https://github.com/padolph/gift-registry/compare/v0.1.0...v0.2.0) (2026-12-30)
 
 
