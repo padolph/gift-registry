@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/padolph/gift-registry/compare/v0.7.0...v0.8.0) (2026-12-31)
+
+
+### Features
+
+* help convert a document into a list with an AI ([#31](https://github.com/padolph/gift-registry/issues/31)) ([cf1fec2](https://github.com/padolph/gift-registry/commit/cf1fec264bfe1de5760f5a8b174b274640ee858b))
+
 ## [0.7.0](https://github.com/padolph/gift-registry/compare/v0.6.0...v0.7.0) (2026-12-31)
 
 
