@@ -38,8 +38,8 @@ export default async function ImportPage({ params }: ImportPageProps) {
               Import gifts
             </h2>
             <p className="text-muted pt-1 pb-4">
-              Bring in gifts from a list file, such as your list from another event. You’ll see them all first, and
-              nothing already on your list changes.
+              Bring in gifts from a document, or from your list in another event. You’ll see them all first, and nothing
+              already on your list changes.
             </p>
             <ImportList eventId={event.id} listHref={listHref} items={items} />
           </section>

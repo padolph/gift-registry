@@ -6,6 +6,7 @@ import { buttonStyles } from '@/components/buttonStyles';
 import { TextAreaField, TextField } from '@/components/TextField';
 import { MAX_CHARACTERS, readListFile, type ReadResult } from '@/lib/giftList/listFile';
 import type { ItemInput } from '@/lib/itemInput';
+import { AiInstructions } from './AiInstructions';
 import { countGifts, ReviewImport } from './ReviewImport';
 
 interface ImportListProps {
@@ -59,15 +60,16 @@ export function ImportList({ eventId, listHref, items }: ImportListProps) {
     <form
       ref={form}
       noValidate
-      className="grid gap-4"
+      className="grid grid-cols-1 gap-4"
       onSubmit={(event) => {
         event.preventDefault();
         read(text);
       }}
     >
+      <AiInstructions names={items.map(({ name }) => name)} />
       <TextAreaField
         label="List to import"
-        rows={5}
+        rows={3}
         spellCheck={false}
         autoCapitalize="off"
         autoComplete="off"

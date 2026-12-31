@@ -59,7 +59,18 @@ You can save your list as a file, or bring gifts in from one. It's handy for mov
 
 Importing only adds gifts. It never changes or removes what's already there, and nothing is saved until you tap **Add**.
 
+**If your list is in a document,** your own AI chat can convert it, such as Gemini, ChatGPT or Claude.
+
+1. On the same page, tap **Copy instructions**.
+2. Paste them into the AI chat, and attach your document.
+3. Copy the AI's whole answer, paste it under **List to import**, and review it as above. AI makes mistakes, so check the details and links.
+
+The app never contacts an AI itself, but the service you choose will see your document and the names of the gifts already on your list. Take out anything private first.
+
+If links go missing, they were probably hidden behind words. In Google Docs on a computer, choose **File > Download > Markdown (.md)** and attach that file instead.
+
 <p>
+  <img src="docs/images/ai-instructions.png" width="260" alt="The import page, with steps for converting a document using an AI chat and a button to copy instructions">
   <img src="docs/images/import.png" width="260" alt="Reviewing an import, with one possible repeat shown next to the gift it looks like, and two new gifts">
 </p>
 

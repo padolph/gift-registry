@@ -36,6 +36,13 @@ async function review(pasted = text) {
 
 beforeEach(() => jest.mocked(addItemsAction).mockReset().mockResolvedValue({ success: true }));
 
+it('offers the AI instructions only while there is nothing to review', async () => {
+  const user = await review();
+  expect(screen.queryByRole('button', { name: 'Copy instructions' })).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Back' }));
+  expect(screen.getByRole('button', { name: 'Copy instructions' })).toBeInTheDocument();
+});
+
 it('shows what was found, and saves nothing yet', async () => {
   await review();
   expect(screen.getByRole('heading', { name: 'Review 4 gifts' })).toHaveFocus();

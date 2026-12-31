@@ -74,6 +74,8 @@ test('take the pictures', async ({ browser }) => {
 
   await openList(nora, holiday, 'Your list');
   await nora.getByRole('link', { name: 'Import or export' }).click();
+  await expect(nora.getByRole('heading', { level: 1, name: 'Import or export' })).toBeVisible();
+  await picture(nora, 'ai-instructions');
   await nora.getByLabel('List to import').fill(JSON.stringify([
     { name: 'Large stoneware mug', description: 'Any color but red', link: 'https://shop.example/mug?size=large' },
     { name: 'Garden trowel', description: 'With a wooden handle', price: 14 },

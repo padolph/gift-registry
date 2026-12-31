@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
 import { buttonStyles } from '@/components/buttonStyles';
+import { useCopy } from '@/components/useCopy';
 import { writeListFile } from '@/lib/giftList/listFile';
 import type { OwnerItem } from '@/lib/listViews';
 import { saveFile, today } from '@/lib/saveFile';
@@ -12,22 +12,13 @@ interface ExportListProps {
 
 /** Your own list as a file. It has no purchase information to include, by design. */
 export function ExportList({ items }: ExportListProps) {
-  const [message, setMessage] = useState('');
+  const { copied, copy, clear } = useCopy();
 
   if (items.length === 0) return <p className="text-muted">Your list is empty, so there’s nothing to export.</p>;
 
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(writeListFile(items));
-      setMessage('Copied. You can paste it into another event’s import page.');
-    } catch {
-      setMessage('Your browser didn’t allow copying. Download the list instead.');
-    }
-  }
-
   function download() {
     saveFile(new Blob([writeListFile(items)], { type: 'application/json' }), `gift-list-${today()}.json`);
-    setMessage('');
+    clear();
   }
 
   return (
@@ -36,12 +27,13 @@ export function ExportList({ items }: ExportListProps) {
         <button type="button" className={buttonStyles.secondary} onClick={download}>
           Download list
         </button>
-        <button type="button" className={buttonStyles.secondary} onClick={copy}>
+        <button type="button" className={buttonStyles.secondary} onClick={() => copy(writeListFile(items))}>
           Copy list
         </button>
       </div>
       <p role="status" className="pt-2 empty:hidden">
-        {message}
+        {copied === 'yes' && 'Copied. You can paste it into another event’s import page.'}
+        {copied === 'failed' && 'Your browser didn’t allow copying. Download the list instead.'}
       </p>
     </>
   );
