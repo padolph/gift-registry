@@ -30,13 +30,13 @@ export function ItemDetails({ item, children }: ItemDetailsProps) {
                 {' '}
                 {/* The padding makes it easier to tap without making the line taller. */}
                 <a
-                  href={link.href}
+                  href={link}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-accent -my-2.5 inline-block max-w-full py-2.5 font-semibold underline-offset-4 hover:underline"
                 >
-                  {link.host}
-                  <span className="sr-only"> (opens in a new tab)</span>
+                  link
+                  <span className="sr-only">{` to ${item.name} (opens in a new tab)`}</span>
                   <Icon name="external" className="ml-1 inline size-4 align-[-0.125em]" />
                 </a>
               </>

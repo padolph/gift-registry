@@ -19,7 +19,7 @@ test('add a family', async ({ browser }) => {
   await addEvent(samPage, party);
 
   await openList(noraPage, party, 'Your list');
-  await addGift(noraPage, { name: 'Stoneware mug', price: '32', link: 'https://shop.example/mug' });
+  await addGift(noraPage, { name: 'Stoneware mug', price: '32', link: `https://shop.example/mug?${'from=search&'.repeat(40)}` });
   await addGift(noraPage, { name: 'Field guide to western birds', price: '24.50' });
   await addGift(noraPage, { name: 'Wool hiking socks' });
   await openList(alexPage, party, 'Your list');

@@ -193,9 +193,13 @@ describe('ShopperList', () => {
     expect(row('Bird guide').getByText('Already bought')).toBeInTheDocument();
   });
 
-  it('opens store links safely and ignores unsafe ones', () => {
-    show([{ ...mug, link: 'https://www.store.example/mug' }, { ...book, link: 'javascript:alert(1)' }]);
-    expect(screen.getByRole('link', { name: /store\.example/ })).toHaveAttribute('rel', 'noopener noreferrer');
+  it('shows any store link as just "link", and ignores unsafe ones', () => {
+    const address = `https://www.store.example/mug?${'tracking=1234567890&'.repeat(40)}`;
+    show([{ ...mug, link: address }, { ...book, link: 'javascript:alert(1)' }]);
+    const link = screen.getByRole('link', { name: 'link to Stoneware mug (opens in a new tab)' });
+    expect(link).toHaveAttribute('href', address);
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(screen.queryByText(/store\.example/)).not.toBeInTheDocument();
     expect(row('Bird guide').queryByRole('link')).not.toBeInTheDocument();
   });
 });

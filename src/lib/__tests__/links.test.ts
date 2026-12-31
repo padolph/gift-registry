@@ -1,12 +1,8 @@
 import { safeLink } from '../links';
 
 describe('safeLink', () => {
-  it('returns the address and a short store name for web links', () => {
-    expect(safeLink('https://www.store.example/mug?id=1')).toEqual({
-      href: 'https://www.store.example/mug?id=1',
-      host: 'store.example',
-    });
-    expect(safeLink('http://store.example')?.host).toBe('store.example');
+  it.each(['https://www.store.example/mug?id=1', 'http://store.example'])('accepts %s', (value) => {
+    expect(safeLink(value)).toBe(value);
   });
 
   it.each([
