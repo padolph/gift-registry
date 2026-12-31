@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { buttonStyles } from '@/components/buttonStyles';
 import { ChangeStatus } from '@/components/ChangeStatus';
 import { Icon } from '@/components/Icon';
@@ -30,18 +30,17 @@ export function ShopperList({ ownerName, partner, items, spentCents, archived }:
       <div
         role="status"
         aria-label={partner ? `Spending on ${ownerName} by you and ${partner}` : `Your spending on ${ownerName}`}
-        className="flex flex-wrap items-baseline justify-between gap-x-4 pb-4"
+        className="flex flex-wrap items-baseline justify-between gap-x-4 pb-3"
       >
-        <span className="text-muted min-w-0 wrap-anywhere">
+        <span className="text-muted min-w-0 text-sm wrap-anywhere sm:text-base">
           {partner ? `You and ${partner} have spent on ${ownerName}` : `You’ve spent on ${ownerName}`}
         </span>
-        <span className="text-3xl font-bold tracking-tight tabular-nums">{formatCents(spentCents)}</span>
+        <span className="text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">{formatCents(spentCents)}</span>
       </div>
       <ul className="border-line divide-line divide-y border-t">
         {items.map((item) => (
-          <li key={item.id} className="grid grid-cols-1 gap-3 py-5">
-            <ItemDetails item={item} />
-            <PurchaseControls item={item} ownerName={ownerName} partner={partner} archived={archived} />
+          <li key={item.id} className="py-3">
+            <ShopperRow item={item} ownerName={ownerName} partner={partner} archived={archived} />
           </li>
         ))}
       </ul>
@@ -49,42 +48,57 @@ export function ShopperList({ ownerName, partner, items, spentCents, archived }:
   );
 }
 
-interface PurchaseControlsProps {
+interface ShopperRowProps {
   item: ShopperItem;
   ownerName: string;
   partner: string | null;
   archived: boolean;
 }
 
-function PurchaseControls({ item, ownerName, partner, archived }: PurchaseControlsProps) {
+function ShopperRow({ item, ownerName, partner, archived }: ShopperRowProps) {
   const change = useProtectedChange();
+  const [pricing, setPricing] = useState<'closed' | 'just-bought' | 'asked'>('closed');
   const group = useRef<HTMLDivElement>(null);
   const { id, name, purchase } = item;
 
   /** The button that was tapped goes away, so keep the keyboard and screen reader here. */
   const stayHere = () => group.current?.focus();
+  const closePrice = () => {
+    setPricing('closed');
+    stayHere();
+  };
 
   return (
-    <div ref={group} role="group" aria-label={`Buying ${name}`} tabIndex={-1} className="grid grid-cols-1 gap-3 outline-none">
-      {purchase.status === 'available' && !archived && (
-        <button
-          type="button"
-          aria-label={`I bought this: ${name}`}
-          disabled={change.busy}
-          className={`${buttonStyles.primary} w-full sm:w-fit`}
-          onClick={() => change.run({ change: () => buyItemAction(id), onSuccess: stayHere })}
-        >
-          I bought this
-        </button>
-      )}
-      {purchase.status === 'bought-by-someone-else' && (
-        <p className="text-muted flex min-h-11 items-center gap-2 font-semibold">
-          <Icon name="check" /> Already bought
-        </p>
-      )}
+    <div ref={group} role="group" aria-label={`Buying ${name}`} tabIndex={-1} className="grid grid-cols-1 gap-1 outline-none">
+      <ItemDetails item={item}>
+        {purchase.status === 'available' && !archived && (
+          <button
+            type="button"
+            aria-label={`I bought this: ${name}`}
+            disabled={change.busy}
+            className={buttonStyles.primary}
+            onClick={() =>
+              change.run({
+                change: () => buyItemAction(id),
+                onSuccess: () => {
+                  setPricing('just-bought');
+                  stayHere();
+                },
+              })
+            }
+          >
+            I bought this
+          </button>
+        )}
+        {purchase.status === 'bought-by-someone-else' && (
+          <p className="text-muted flex items-center gap-1.5 font-semibold">
+            <Icon name="check" /> Already bought
+          </p>
+        )}
+      </ItemDetails>
       {purchase.status === 'bought-by-partner' && (
-        <div className="text-muted grid grid-cols-1 gap-1">
-          <p className="flex min-h-11 items-center gap-2 font-semibold">
+        <>
+          <p className="text-muted flex items-center gap-1.5 font-semibold">
             <Icon name="check" />
             <span className="min-w-0 wrap-anywhere">
               {partner} bought this
@@ -92,38 +106,58 @@ function PurchaseControls({ item, ownerName, partner, archived }: PurchaseContro
             </span>
           </p>
           <Notice notice={purchase.notice} ownerName={ownerName} buyer={partner ?? ''} />
-        </div>
+        </>
       )}
       {purchase.status === 'bought-by-you' && (
-        <div className="bg-surface grid grid-cols-1 gap-3 rounded-2xl p-4">
-          <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-2">
-            <p className="text-accent flex items-center gap-2 font-semibold">
+        <>
+          <div className="-my-1.5 flex flex-wrap items-center justify-between gap-x-2">
+            <p className="text-accent flex items-center gap-1.5 font-semibold">
               <Icon name="check" />
-              <span>{describeOwnPurchase(purchase.pricePaidCents, archived)}</span>
+              <span>
+                {purchase.pricePaidCents === null ? 'You bought this' : `You paid ${formatCents(purchase.pricePaidCents)}`}
+              </span>
             </p>
             {!archived && (
-              <button
-                type="button"
-                aria-label={`Undo buying ${name}`}
-                disabled={change.busy}
-                className={buttonStyles.quiet}
-                onClick={() => change.run({ change: () => undoPurchaseAction(id), onSuccess: stayHere })}
-              >
-                Undo
-              </button>
+              <div className="-mr-3 ml-auto flex">
+                {pricing === 'closed' && (
+                  <button
+                    type="button"
+                    aria-label={`${purchase.pricePaidCents === null ? 'Add' : 'Edit'} price for ${name}`}
+                    disabled={change.busy}
+                    className={buttonStyles.quiet}
+                    onClick={() => setPricing('asked')}
+                  >
+                    {purchase.pricePaidCents === null ? 'Add price' : 'Edit price'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  aria-label={`Undo buying ${name}`}
+                  disabled={change.busy}
+                  className={buttonStyles.quiet}
+                  onClick={() => change.run({ change: () => undoPurchaseAction(id), onSuccess: closePrice })}
+                >
+                  Undo
+                </button>
+              </div>
             )}
           </div>
           <Notice notice={purchase.notice} ownerName={ownerName} buyer="you" />
-          {!archived && <PricePaid itemId={id} cents={purchase.pricePaidCents} change={change} />}
-        </div>
+          {!archived && pricing !== 'closed' && (
+            <PricePaid
+              itemId={id}
+              cents={purchase.pricePaidCents}
+              // Right after buying, a phone's keyboard shouldn't pop up unasked.
+              takeFocus={pricing === 'asked'}
+              change={change}
+              onClose={closePrice}
+            />
+          )}
+        </>
       )}
       <ChangeStatus change={change} />
     </div>
   );
-}
-
-function describeOwnPurchase(cents: number | null, archived: boolean): string {
-  return archived && cents !== null ? `You bought this for ${formatCents(cents)}` : 'You bought this';
 }
 
 interface NoticeProps {
@@ -135,7 +169,7 @@ interface NoticeProps {
 function Notice({ notice, ownerName, buyer }: NoticeProps) {
   if (!notice) return null;
   return (
-    <p>
+    <p className="text-sm">
       {notice === 'changed'
         ? `${ownerName} changed this after ${buyer} bought it.`
         : `${ownerName} took this off the list after ${buyer} bought it.`}
@@ -146,45 +180,53 @@ function Notice({ notice, ownerName, buyer }: NoticeProps) {
 interface PricePaidProps {
   itemId: string;
   cents: number | null;
+  takeFocus: boolean;
   change: ProtectedChange;
+  onClose: () => void;
 }
 
-function PricePaid({ itemId, cents, change }: PricePaidProps) {
+function PricePaid({ itemId, cents, takeFocus, change, onClose }: PricePaidProps) {
   const [text, setText] = useState(cents === null ? '' : (cents / 100).toFixed(2));
-  const [state, setState] = useState<'idle' | 'saved' | 'invalid'>('idle');
+  const [invalid, setInvalid] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (takeFocus) field.current?.focus();
+  }, [takeFocus]);
 
   return (
     <form
       noValidate
-      className="flex flex-wrap items-end gap-2"
+      className="flex flex-wrap items-end gap-x-2 gap-y-1 pt-2 pb-1"
       onSubmit={(event) => {
         event.preventDefault();
         const price = parsePrice(text);
         if (!price.valid) {
-          setState('invalid');
+          setInvalid(true);
           return;
         }
-        void change.run({
-          change: () => setPricePaidAction(itemId, price.cents),
-          onSuccess: () => setState('saved'),
-        });
+        void change.run({ change: () => setPricePaidAction(itemId, price.cents), onSuccess: onClose });
       }}
     >
-      <div className="min-w-40 flex-1 sm:max-w-60">
+      <div className="min-w-32 flex-1 sm:max-w-60">
         <TextField
-          label="Price you paid (optional)"
+          ref={field}
+          label="Price you paid"
           inputMode="decimal"
           autoComplete="off"
           value={text}
-          error={state === 'invalid' ? PRICE_ERROR : undefined}
+          error={invalid ? PRICE_ERROR : undefined}
           onChange={(event) => {
             setText(event.target.value);
-            setState('idle');
+            setInvalid(false);
           }}
         />
       </div>
-      <button type="submit" disabled={change.busy} className={`${buttonStyles.secondary}`}>
-        {state === 'saved' ? 'Saved' : 'Save price'}
+      <button type="submit" disabled={change.busy} className={buttonStyles.secondary}>
+        Save price
+      </button>
+      <button type="button" disabled={change.busy} className={buttonStyles.quiet} onClick={onClose}>
+        {cents === null ? 'Skip' : 'Cancel'}
       </button>
     </form>
   );

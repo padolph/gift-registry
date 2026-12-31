@@ -19,7 +19,7 @@ test('add a family', async ({ browser }) => {
   await addEvent(samPage, party);
 
   await openList(noraPage, party, 'Your list');
-  await addGift(noraPage, { name: 'Stoneware mug', price: '32', link: 'https://shop.example/mug' });
+  await addGift(noraPage, { name: 'Stoneware mug', price: '32', link: `https://shop.example/mug?${'from=search&'.repeat(40)}` });
   await addGift(noraPage, { name: 'Field guide to western birds', price: '24.50' });
   await addGift(noraPage, { name: 'Wool hiking socks' });
   await openList(alexPage, party, 'Your list');
@@ -31,9 +31,9 @@ test('add a family', async ({ browser }) => {
   await openList(alexPage, party, nora);
   const noraList = new URL(alexPage.url()).pathname;
   await alexPage.getByRole('button', { name: 'I bought this: Stoneware mug' }).click();
-  await alexPage.getByLabel('Price you paid (optional)').fill('28.75');
+  await alexPage.getByLabel('Price you paid').fill('28.75');
   await alexPage.getByRole('button', { name: 'Save price' }).click();
-  await expect(alexPage.getByRole('button', { name: 'Saved' })).toBeVisible();
+  await expect(alexPage.getByText('You paid $28.75')).toBeVisible();
   await expect(alexPage.getByText(`${robin} bought this`)).toBeVisible();
 
   await openList(alexPage, party, 'Your list');
