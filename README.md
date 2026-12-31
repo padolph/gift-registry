@@ -17,7 +17,7 @@ See what it looks like in the [user guide](#user-guide).
 
 The family in these pictures is made up.
 
-- **For everyone:** [Joining](#joining) · [Keeping your list](#keeping-your-list) · [Buying for others](#buying-for-others) · [Tracking what you've spent](#tracking-what-youve-spent) · [Your account](#your-account)
+- **For everyone:** [Joining](#joining) · [Keeping your list](#keeping-your-list) · [Buying for others](#buying-for-others) · [Giving cash](#giving-cash) · [Tracking what you've spent](#tracking-what-youve-spent) · [Your account](#your-account)
 - **For admins:** [People](#people) · [Events](#events) · [Backups](#backups)
 
 ### Joining
@@ -55,15 +55,30 @@ You'll never see whether something has been bought, so it's safe to change your 
 
 Others see **Already bought**, but not by whom or for how much. The list's owner sees nothing at all.
 
+### Giving cash
+
+You can also give someone money, or promise to pay for something that isn't on their list, such as a haircut or a day out.
+
+1. Open their list and tap **Add a cash gift** at the bottom. It works even if their list is empty.
+2. Enter the amount, and what it's for if you like. If it's for several things, put them all in the note.
+3. Tap **Edit** to change it later, or **Remove** to take it back.
+
+You can give each person one cash gift per event. It counts toward what you've spent on them. The person it's for never sees it, and neither does anyone else except someone you share spending with.
+
+<p>
+  <img src="docs/images/add-cash.png" width="260" alt="The form for a cash gift for Nora, with an amount and a note about what it’s for">
+  <img src="docs/images/cash-gift.png" width="260" alt="The end of Nora’s list as Sam sees it, with a $40 cash gift and its note">
+</p>
+
 ### Tracking what you've spent
 
-**Shopping** shows what you've bought for each person and what it adds up to. Gifts without a price don't count toward the total.
+**Shopping** shows what you've bought for each person, any cash you're giving them, and what it adds up to. Gifts without a price don't count toward the total.
 
-If you share spending with someone, such as your spouse, you each see one total for both of you. You also see what the other bought, except gifts for you. Those stay secret, and nothing hints at them. An admin sets this up.
+If you share spending with someone, such as your spouse, you each see one total for both of you. You also see what the other bought or gave, except gifts for you. Those stay secret, and nothing hints at them. An admin sets this up.
 
 <p>
   <img src="docs/images/buying.png" width="260" alt="Nora’s list as Sam sees it: one gift Sam bought, one Robin bought and one bought by someone else">
-  <img src="docs/images/shopping.png" width="260" alt="The Shopping page, with totals for Nora and Theo">
+  <img src="docs/images/shopping.png" width="260" alt="The Shopping page, with gifts, cash and totals for Nora and Theo">
 </p>
 
 ### Your account
@@ -96,7 +111,7 @@ It's a good idea to have two admins, so one can help if the other gets locked ou
 
 - **Add one:** tap **Add an event**, then choose a date, a wrapping paper and who has a list. Choose **Everyone** for a holiday, or **Only certain people** for a birthday.
 - **Archive it when it's over:** everyone can still look back at it, but nothing can change until you reopen it.
-- **Delete a test or a mistake:** open the event and tap **Delete event**. This removes everyone's lists for it, along with any record of what people bought. You can't undo it.
+- **Delete a test or a mistake:** open the event and tap **Delete event**. This removes everyone's lists for it, along with any record of what people bought or gave. You can't undo it.
 
 <p>
   <img src="docs/images/delete-an-event.png" width="260" alt="An event’s settings, with the warning shown before it is deleted">

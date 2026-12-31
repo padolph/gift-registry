@@ -34,6 +34,11 @@ export async function requireEvent(db: Queryable, eventId: string) {
   return event;
 }
 
+/** Whether someone is active and has a list in an event. */
+export async function hasOpenList(db: Queryable, event: { id: string; everyoneHasList: boolean }, userId: string) {
+  return (await db.user.count({ where: { AND: [{ id: userId }, listOwnersOf(event)] } })) > 0;
+}
+
 /** Matches the active users who may have a list in an event. */
 export function listOwnersOf(event: { id: string; everyoneHasList: boolean }): Prisma.UserWhereInput {
   return event.everyoneHasList ? { active: true } : { active: true, ownedLists: { some: { eventId: event.id } } };

@@ -1,4 +1,4 @@
-import { itemSchema } from '../itemInput';
+import { cashGiftSchema, itemSchema } from '../itemInput';
 
 const item = { name: 'Mug', description: 'Blue', link: null, priceCents: null, comment: null };
 
@@ -20,4 +20,23 @@ it.each([
   null,
 ])('refuses a bad item %#', (value) => {
   expect(itemSchema.safeParse(value).success).toBe(false);
+});
+
+it('accepts a cash gift with or without a note', () => {
+  expect(cashGiftSchema.parse({ amountCents: 6000, note: ' Salon day\nand a car wash ' })).toEqual({
+    amountCents: 6000,
+    note: 'Salon day\nand a car wash',
+  });
+  expect(cashGiftSchema.parse({ amountCents: 1, note: ' ' })).toEqual({ amountCents: 1, note: null });
+});
+
+it.each([
+  { amountCents: 0, note: null },
+  { amountCents: null, note: null },
+  { amountCents: -5, note: null },
+  { amountCents: 10.5, note: null },
+  { amountCents: 100_000_01, note: null },
+  { amountCents: 100, note: 'x'.repeat(501) },
+])('refuses a bad cash gift %#', (value) => {
+  expect(cashGiftSchema.safeParse(value).success).toBe(false);
 });

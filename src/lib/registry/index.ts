@@ -1,5 +1,6 @@
 import { getDatabase } from '@/lib/database/database';
-import type { ItemInput } from '@/lib/itemInput';
+import type { CashGiftInput, ItemInput } from '@/lib/itemInput';
+import * as cash from './cash';
 import * as lists from './lists';
 import * as purchases from './purchases';
 import * as reads from './reads';
@@ -29,6 +30,11 @@ export const registry = {
   setPricePaid: (viewerId: string, itemId: string, cents: number | null) =>
     purchases.setPricePaid(getDatabase(), viewerId, itemId, cents),
   undoPurchase: (viewerId: string, itemId: string) => purchases.undoPurchase(getDatabase(), viewerId, itemId),
+
+  setCashGift: (viewerId: string, eventId: string, recipientId: string, input: CashGiftInput) =>
+    cash.setCashGift(getDatabase(), viewerId, eventId, recipientId, input),
+  removeCashGift: (viewerId: string, eventId: string, recipientId: string) =>
+    cash.removeCashGift(getDatabase(), viewerId, eventId, recipientId),
 };
 
 /** Opens the database, applying any new migrations, and confirms that it answers. */

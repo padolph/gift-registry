@@ -1,6 +1,6 @@
 import { Prisma } from '@/generated/prisma/client';
 import type { Database, Queryable } from '@/lib/database/database';
-import { AccessError, listOwnersOf, requireActiveUser } from './access';
+import { AccessError, hasOpenList, requireActiveUser } from './access';
 import { ARCHIVED, type ChangeResult } from './result';
 
 /**
@@ -24,8 +24,7 @@ export async function buyItem(db: Database, viewerId: string, itemId: string): P
   try {
     return await db.$transaction(async (tx) => {
       const item = await requireGift(tx, viewerId, itemId);
-      const listIsOpen = await tx.user.count({ where: { AND: [{ id: item.ownerId }, listOwnersOf(item.event)] } });
-      if (item.removedAt || !listIsOpen) throw new AccessError();
+      if (item.removedAt || !(await hasOpenList(tx, item.event, item.ownerId))) throw new AccessError();
       if (item.event.archivedAt) return ARCHIVED;
       await tx.purchase.create({ data: { itemId, buyerId: viewerId, itemRevision: item.revision } });
       return { success: true };

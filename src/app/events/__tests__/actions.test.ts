@@ -34,6 +34,13 @@ it('acts as the signed-in person and passes on only known fields', async () => {
   expect(registry.addItem).toHaveBeenCalledWith('user-nora', 'event', item);
 });
 
+it('passes on a cash gift from the signed-in person', async () => {
+  jest.mocked(registry.setCashGift).mockResolvedValue({ success: true });
+  const gift = { amountCents: 6000, note: 'Salon', giverId: 'user-theo' };
+  expect(await actions.setCashGiftAction('event', 'user-theo', gift)).toEqual({ success: true });
+  expect(registry.setCashGift).toHaveBeenCalledWith('user-nora', 'event', 'user-theo', { amountCents: 6000, note: 'Salon' });
+});
+
 it('gives the same answer for anything that is missing or off limits', async () => {
   jest.mocked(registry.removeItem).mockRejectedValue(new AccessError());
   expect(await actions.removeItemAction('item')).toEqual({

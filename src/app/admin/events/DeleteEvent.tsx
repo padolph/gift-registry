@@ -25,7 +25,7 @@ export function DeleteEvent({ id, name }: DeleteEventProps) {
       </h2>
       <p className={asking ? '' : 'text-muted'}>
         {asking
-          ? 'Everyone’s lists for this event, and any record of what people bought, will be deleted for good. You can’t undo this.'
+          ? 'Everyone’s lists for this event, and any record of what people bought or gave, will be deleted for good. You can’t undo this.'
           : 'For an event you don’t need at all, such as a test. Archive an event instead if you want to look back at it.'}
       </p>
       <ChangeStatus change={change} />

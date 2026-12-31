@@ -347,7 +347,7 @@ test('someone keeps a list, and the family sees it', async ({ page, browser, bro
     await page.getByRole('link', { name: nora }).click();
     await expect(page.getByRole('heading', { name: `${nora}’s list` })).toBeVisible();
     await expect(page.getByRole('heading', { level: 3 })).toHaveText(['Socks', 'Tall mug']);
-    await expect(page.getByRole('button', { name: /Edit|Move|Add/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Edit|Move|Add a gift/ })).toHaveCount(0);
     await checkScreen(page);
   });
 
@@ -492,6 +492,44 @@ test('a couple sees one total, but never what they bought each other', async ({ 
     await buy(junePage, theoList, 'Drill', '41.17');
     expect(await everythingSentTo(theoPage, addresses)).toEqual(before);
     await expect(junePage.getByRole('status', { name: `Your spending on ${theo}` })).toContainText('$41.17');
+  });
+
+  await test.step('cash counts for both, and the person it’s for is sent exactly the same pages', async () => {
+    const noraAddresses = [noraList, '/', noraList.replace(/\/lists\/.*/, ''), '/shopping', '/account'];
+    const theoAddresses = [theoList, noraList, '/', '/shopping', '/account'];
+    const samAddresses = [noraList, theoList, noraList.replace(/\/lists\/.*/, ''), '/shopping'];
+    const giveCash = async (list: string, amount: string, note: string) => {
+      await junePage.goto(list);
+      await junePage.getByRole('button', { name: 'Add a cash gift' }).click();
+      await checkScreen(junePage);
+      await junePage.getByLabel('Amount').fill(amount);
+      await junePage.getByLabel('What it’s for (optional)').fill(note);
+      await junePage.getByRole('button', { name: 'Save cash gift' }).click();
+      await expect(junePage.getByText(note)).toBeVisible();
+      await checkScreen(junePage);
+    };
+    const [noraBefore, theoBefore, samBefore] = [
+      await everythingSentTo(noraPage, noraAddresses),
+      await everythingSentTo(theoPage, theoAddresses),
+      await everythingSentTo(sam, samAddresses),
+    ];
+    // Theo mustn't learn about June's cash for him.
+    await giveCash(theoList, '53.19', 'Golf lesson');
+    expect(await everythingSentTo(theoPage, theoAddresses)).toEqual(theoBefore);
+    await giveCash(noraList, '60', 'Salon day');
+    expect(await everythingSentTo(noraPage, noraAddresses)).toEqual(noraBefore);
+    // Nor does an admin who shares spending with nobody.
+    expect(await everythingSentTo(sam, samAddresses)).toEqual(samBefore);
+
+    await theoPage.goto(noraList);
+    await expect(theoPage.getByRole('status', { name: `Spending on ${nora}` })).toContainText('$87.31');
+    await expect(theoPage.getByText(`From ${june}`)).toBeVisible();
+    await theoPage.goto('/shopping');
+    await expect(theoPage.getByText('Salon day')).toBeVisible();
+    await checkScreen(theoPage);
+    await junePage.getByRole('button', { name: 'Remove cash gift' }).click();
+    await expect(junePage.getByRole('button', { name: 'Add a cash gift' })).toBeVisible();
+    expect((await everythingSentTo(theoPage, [noraList])).join()).not.toContain('Salon day');
   });
 
   await test.step('an admin can end it, and each total is separate again', async () => {

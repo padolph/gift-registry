@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireViewer } from '@/lib/auth';
-import { itemSchema, priceSchema, type ItemInput } from '@/lib/itemInput';
+import { cashGiftSchema, itemSchema, priceSchema, type CashGiftInput, type ItemInput } from '@/lib/itemInput';
 import { AccessError, registry, type ChangeResult } from '@/lib/registry';
 
 const idSchema = z.string().min(1).max(100);
@@ -46,6 +46,18 @@ export async function setPricePaidAction(itemId: string, cents: number | null): 
 export async function undoPurchaseAction(itemId: string): Promise<ChangeResult> {
   const viewer = await requireViewer();
   return finish(registry.undoPurchase(viewer.id, idSchema.parse(itemId)));
+}
+
+export async function setCashGiftAction(eventId: string, recipientId: string, input: CashGiftInput): Promise<ChangeResult> {
+  const viewer = await requireViewer();
+  return finish(
+    registry.setCashGift(viewer.id, idSchema.parse(eventId), idSchema.parse(recipientId), cashGiftSchema.parse(input)),
+  );
+}
+
+export async function removeCashGiftAction(eventId: string, recipientId: string): Promise<ChangeResult> {
+  const viewer = await requireViewer();
+  return finish(registry.removeCashGift(viewer.id, idSchema.parse(eventId), idSchema.parse(recipientId)));
 }
 
 async function finish(change: Promise<ChangeResult>): Promise<ChangeResult> {

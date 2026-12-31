@@ -18,6 +18,7 @@ beforeEach(async () => {
   test = openTestDatabase();
   const family = await createFamily(test.db);
   await family.buy('nora-mug', 'user-theo', 4321);
+  await family.giveCash('user-nora', 'user-theo', 6000, 'Salon');
   await test.db.item.update({ where: { id: 'nora-book' }, data: { removedAt: new Date(), comment: 'Ünïcode “quotes” 🎁' } });
   await test.db.passkey.create({
     data: { id: 'pk', userId: 'user-dad', publicKey: 'k', credentialID: 'c', counter: 3, deviceType: 'multiDevice', backedUp: true },
@@ -67,6 +68,7 @@ describe('the round trip', () => {
     expect(await restoreBackup(context(fresh), dad, fromFile(file))).toEqual({ success: true });
     expect(dump(fresh.path, { without: ['AuditEntry'] })).toEqual(dump(test.path, { without: ['AuditEntry'] }));
     expect(dump(fresh.path)['Purchase']).toMatchObject([{ itemId: 'nora-mug', buyerId: 'user-theo', pricePaidCents: 4321 }]);
+    expect(dump(fresh.path)['CashGift']).toMatchObject([{ recipientId: 'user-nora', giverId: 'user-theo', amountCents: 6000, note: 'Salon' }]);
     // The app's open connection sees the new data without a restart.
     expect(await fresh.db.user.count()).toBe(4);
     expect(await fresh.db.session.count()).toBe(0);

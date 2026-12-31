@@ -22,4 +22,11 @@ export const itemSchema = z.object({
   comment: optionalText(500),
 });
 
+/** Checks a cash gift that a browser sent. */
+export const cashGiftSchema = z.object({
+  amountCents: z.int().min(1).max(MAX_CENTS),
+  note: optionalText(500),
+});
+
+export type CashGiftInput = z.infer<typeof cashGiftSchema>;
 export type ItemInput = z.infer<typeof itemSchema>;
