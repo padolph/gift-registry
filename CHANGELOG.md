@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/padolph/gift-registry/compare/v0.5.0...v0.6.0) (2026-12-31)
+
+
+### Features
+
+* record cash gifts that stay a surprise ([#27](https://github.com/padolph/gift-registry/issues/27)) ([625eee7](https://github.com/padolph/gift-registry/commit/625eee742b8b161b1731f8e1c7b753af87496968))
+
 ## [0.5.0](https://github.com/padolph/gift-registry/compare/v0.4.1...v0.5.0) (2026-12-31)
 
 
