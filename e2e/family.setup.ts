@@ -54,6 +54,7 @@ test('add a family', async ({ browser }) => {
       noraList.replace(/\/lists\/.*/, ''),
       noraList,
       alexList,
+      alexList.replace(/\/lists\/.*/, '/import'),
       '/shopping',
       '/account',
       '/admin',

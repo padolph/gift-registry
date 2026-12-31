@@ -34,6 +34,17 @@ it('acts as the signed-in person and passes on only known fields', async () => {
   expect(registry.addItem).toHaveBeenCalledWith('user-nora', 'event', item);
 });
 
+it('passes on imported gifts with only known fields, and refuses them all if one is bad', async () => {
+  jest.mocked(registry.addItems).mockResolvedValue({ success: true });
+  await actions.addItemsAction('event', [{ ...item, ownerId: 'user-theo' } as typeof item, item]);
+  expect(registry.addItems).toHaveBeenCalledWith('user-nora', 'event', [item, item]);
+  jest.mocked(registry.addItems).mockClear();
+  for (const bad of [[], [item, { ...item, link: 'javascript:alert(1)' }], Array(201).fill(item)]) {
+    await expect(actions.addItemsAction('event', bad)).rejects.toThrow();
+  }
+  expect(registry.addItems).not.toHaveBeenCalled();
+});
+
 it('passes on a cash gift from the signed-in person', async () => {
   jest.mocked(registry.setCashGift).mockResolvedValue({ success: true });
   const gift = { amountCents: 6000, note: 'Salon', giverId: 'user-theo' };

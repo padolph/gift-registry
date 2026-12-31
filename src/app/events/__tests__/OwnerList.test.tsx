@@ -32,13 +32,33 @@ describe('OwnerList', () => {
     show();
     await user.click(screen.getByRole('button', { name: 'Add a gift' }));
     await user.type(screen.getByLabelText('Name'), 'Wool socks');
-    await user.type(screen.getByLabelText('Description'), 'Size medium');
+    await user.type(screen.getByLabelText('Description (optional)'), 'Size medium');
     await user.type(screen.getByLabelText('Price (optional)'), '18.50');
     await user.click(screen.getByRole('button', { name: 'Add to list' }));
     expect(addItemAction).toHaveBeenCalledWith('event', {
       name: 'Wool socks', description: 'Size medium', link: null, priceCents: 1850, comment: null,
     });
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add a gift' })).toHaveFocus());
+  });
+
+  it('needs only a name', async () => {
+    const user = userEvent.setup();
+    show();
+    await user.click(screen.getByRole('button', { name: 'Add a gift' }));
+    await user.type(screen.getByLabelText('Name'), 'Cranberry candle');
+    await user.click(screen.getByRole('button', { name: 'Add to list' }));
+    expect(addItemAction).toHaveBeenCalledWith('event', {
+      name: 'Cranberry candle', description: '', link: null, priceCents: null, comment: null,
+    });
+  });
+
+  it('keeps the lines of a long comment', async () => {
+    const user = userEvent.setup();
+    show([{ ...mug, comment: 'Not these:\nred, green' }]);
+    await user.click(screen.getByRole('button', { name: 'Edit Stoneware mug' }));
+    await user.type(screen.getByLabelText('Comment (optional)'), '{Enter}or blue');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(changeItemAction).toHaveBeenCalledWith('a', expect.objectContaining({ comment: 'Not these:\nred, green\nor blue' }));
   });
 
   it('points out each field that needs fixing', async () => {
@@ -128,6 +148,11 @@ describe('OwnerList', () => {
     await user.click(screen.getByRole('button', { name: 'Move Bird guide up' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(failure.error);
     expect(names()).toEqual(['Stoneware mug', 'Bird guide']);
+  });
+
+  it('links to importing and exporting', () => {
+    show([]);
+    expect(screen.getByRole('link', { name: 'Import or export' })).toHaveAttribute('href', '/events/event/import');
   });
 
   it('invites the owner to start when the list is empty', () => {

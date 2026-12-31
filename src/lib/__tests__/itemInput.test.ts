@@ -6,17 +6,22 @@ it('tidies text and turns blank optional text into nothing', () => {
   expect(itemSchema.parse({ ...item, name: '  Mug ', link: ' ', comment: ' ' })).toEqual(item);
 });
 
+it('accepts a gift without a description', () => {
+  expect(itemSchema.parse({ ...item, description: ' ' })).toEqual({ ...item, description: '' });
+});
+
 it.each([
   { ...item, name: ' ' },
   { ...item, name: 'x'.repeat(121) },
-  { ...item, description: '' },
+  { ...item, description: 'x'.repeat(501) },
+  { ...item, description: null },
   { ...item, link: 'javascript:alert(1)' },
   { ...item, link: 'https://user:pass@shop.example' },
   { ...item, link: `https://shop.example/${'x'.repeat(2000)}` },
   { ...item, priceCents: -1 },
   { ...item, priceCents: 10.5 },
   { ...item, priceCents: 100_000_01 },
-  { ...item, comment: 'x'.repeat(501) },
+  { ...item, comment: 'x'.repeat(1001) },
   null,
 ])('refuses a bad item %#', (value) => {
   expect(itemSchema.safeParse(value).success).toBe(false);

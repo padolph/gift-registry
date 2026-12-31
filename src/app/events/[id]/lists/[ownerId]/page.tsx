@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { AppShell } from '@/components/AppShell';
+import { buttonStyles } from '@/components/buttonStyles';
 import { EventHeader } from '@/components/EventHeader';
 import { ItemDetails } from '@/components/ItemDetails';
 import { RefreshOnReturn } from '@/components/RefreshOnReturn';
@@ -41,7 +43,16 @@ export default async function ListPage({ params }: ListPageProps) {
 function ListContents({ list }: { list: ListView }) {
   const { archived, id } = list.event;
   if (list.kind === 'owner' && !archived) return <OwnerList eventId={id} items={list.items} />;
-  if (list.kind === 'owner') return <ItemList items={list.items} />;
+  if (list.kind === 'owner') {
+    return (
+      <>
+        <Link href={`/events/${id}/import`} className={`${buttonStyles.secondary} mb-4`}>
+          Export your list
+        </Link>
+        <ItemList items={list.items} />
+      </>
+    );
+  }
   return (
     <>
       <RefreshOnReturn />

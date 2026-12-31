@@ -3,9 +3,9 @@
 import { useRef, useState } from 'react';
 import { buttonStyles } from '@/components/buttonStyles';
 import { ChangeStatus } from '@/components/ChangeStatus';
-import { TextField } from '@/components/TextField';
+import { TextAreaField, TextField } from '@/components/TextField';
 import { useProtectedChange } from '@/components/useProtectedChange';
-import type { ItemInput } from '@/lib/itemInput';
+import { itemLimits, type ItemInput } from '@/lib/itemInput';
 import { safeLink } from '@/lib/links';
 import type { OwnerItem } from '@/lib/listViews';
 import { PRICE_ERROR } from '@/lib/messages';
@@ -22,14 +22,14 @@ interface ItemFormProps {
 
 interface FieldErrors {
   name?: string;
-  description?: string;
   link?: string;
   price?: string;
 }
 
 function readText(data: FormData, field: string): string {
   const value = data.get(field);
-  return typeof value === 'string' ? value.trim() : '';
+  // Browsers send line breaks in a form as two characters.
+  return typeof value === 'string' ? value.replace(/\r\n/g, '\n').trim() : '';
 }
 
 function validate(data: FormData): { fields: ItemInput } | { errors: FieldErrors } {
@@ -40,7 +40,6 @@ function validate(data: FormData): { fields: ItemInput } | { errors: FieldErrors
 
   const errors: FieldErrors = {};
   if (!name) errors.name = 'Enter a name for this gift.';
-  if (!description) errors.description = 'Add a short description, such as a size or color.';
   if (link && !safeLink(link)) errors.link = 'Enter a full web address that starts with https://.';
   if (!price.valid) errors.price = PRICE_ERROR;
 
@@ -69,10 +68,10 @@ export function ItemForm({ item, onSave, onRemove, onRemoved, onClose }: ItemFor
 
   return (
     <form ref={formRef} noValidate onSubmit={submit} className="bg-surface grid gap-4 rounded-2xl p-5">
-      <TextField label="Name" name="name" maxLength={120} autoFocus defaultValue={item?.name} error={errors.name} />
-      <TextField label="Description" name="description" maxLength={500} defaultValue={item?.description} error={errors.description} />
+      <TextField label="Name" name="name" maxLength={itemLimits.name} autoFocus defaultValue={item?.name} error={errors.name} />
+      <TextField label="Description (optional)" name="description" maxLength={itemLimits.description} defaultValue={item?.description} />
       <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
-        <TextField label="Link (optional)" name="link" type="url" inputMode="url" maxLength={2000} defaultValue={item?.link ?? ''} error={errors.link} />
+        <TextField label="Link (optional)" name="link" type="url" inputMode="url" maxLength={itemLimits.link} defaultValue={item?.link ?? ''} error={errors.link} />
         <TextField
           label="Price (optional)"
           name="price"
@@ -82,7 +81,7 @@ export function ItemForm({ item, onSave, onRemove, onRemoved, onClose }: ItemFor
           error={errors.price}
         />
       </div>
-      <TextField label="Comment (optional)" name="comment" maxLength={500} defaultValue={item?.comment ?? ''} />
+      <TextAreaField label="Comment (optional)" name="comment" rows={2} maxLength={itemLimits.comment} defaultValue={item?.comment ?? ''} />
       <ChangeStatus change={change} />
       <div className="flex flex-wrap gap-2">
         <button type="submit" disabled={change.busy} className={buttonStyles.primary}>

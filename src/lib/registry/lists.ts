@@ -1,5 +1,5 @@
 import type { Database, Queryable } from '@/lib/database/database';
-import type { ItemInput } from '@/lib/itemInput';
+import { itemLimits, type ItemInput } from '@/lib/itemInput';
 import { AccessError, listOwnersOf, requireEvent } from './access';
 import { ARCHIVED, type ChangeResult } from './result';
 
@@ -10,8 +10,6 @@ export type { ItemInput } from '@/lib/itemInput';
  * and a bought item must behave exactly like any other. See the visibility rules in
  * .ai/app-specification.md.
  */
-
-const MAX_ITEMS = 200;
 
 /** Returns the event if this person has a list in it. */
 async function requireOwnList(tx: Queryable, ownerId: string, eventId: string) {
@@ -29,13 +27,21 @@ async function requireOwnItem(tx: Queryable, ownerId: string, itemId: string) {
 }
 
 export function addItem(db: Database, ownerId: string, eventId: string, input: ItemInput): Promise<ChangeResult> {
+  return addItems(db, ownerId, eventId, [input]);
+}
+
+/** Adds gifts to the end of the list, either all of them or none. */
+export function addItems(db: Database, ownerId: string, eventId: string, inputs: ItemInput[]): Promise<ChangeResult> {
   return db.$transaction(async (tx) => {
     const event = await requireOwnList(tx, ownerId, eventId);
     if (event.archivedAt) return ARCHIVED;
     const count = await tx.item.count({ where: { eventId, ownerId, removedAt: null } });
-    if (count >= MAX_ITEMS) return { success: false, error: `A list can have up to ${MAX_ITEMS} gifts.` };
+    if (count + inputs.length > itemLimits.items) {
+      return { success: false, error: `A list can have up to ${itemLimits.items} gifts, and yours has ${count}.` };
+    }
     const last = await tx.item.aggregate({ where: { eventId, ownerId }, _max: { position: true } });
-    await tx.item.create({ data: { ...input, eventId, ownerId, position: (last._max.position ?? 0) + 1 } });
+    const next = (last._max.position ?? 0) + 1;
+    await tx.item.createMany({ data: inputs.map((input, index) => ({ ...input, eventId, ownerId, position: next + index })) });
     return { success: true };
   });
 }

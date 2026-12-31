@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { startTransition, useEffect, useOptimistic, useRef, useState } from 'react';
 import { buttonStyles } from '@/components/buttonStyles';
 import { ErrorNote } from '@/components/ErrorNote';
@@ -71,14 +72,19 @@ export function OwnerList({ eventId, items: savedItems }: OwnerListProps) {
       {editing === NEW_ITEM ? (
         <ItemForm onSave={(fields) => addItemAction(eventId, fields)} onClose={closeForm} />
       ) : (
-        <button
-          type="button"
-          data-opens="add"
-          className={`${buttonStyles.primary} w-full sm:w-fit`}
-          onClick={() => setEditing(NEW_ITEM)}
-        >
-          <Icon name="plus" /> Add a gift
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            data-opens="add"
+            className={`${buttonStyles.primary} grow sm:grow-0`}
+            onClick={() => setEditing(NEW_ITEM)}
+          >
+            <Icon name="plus" /> Add a gift
+          </button>
+          <Link href={`/events/${eventId}/import`} className={`${buttonStyles.secondary} grow sm:grow-0`}>
+            Import or export
+          </Link>
+        </div>
       )}
       <p role="status" className="sr-only">
         {announcement}

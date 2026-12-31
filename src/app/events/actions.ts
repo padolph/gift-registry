@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireViewer } from '@/lib/auth';
-import { cashGiftSchema, itemSchema, priceSchema, type CashGiftInput, type ItemInput } from '@/lib/itemInput';
+import { cashGiftSchema, itemSchema, itemsSchema, priceSchema, type CashGiftInput, type ItemInput } from '@/lib/itemInput';
 import { AccessError, registry, type ChangeResult } from '@/lib/registry';
 
 const idSchema = z.string().min(1).max(100);
@@ -13,6 +13,11 @@ const idsSchema = z.array(idSchema).max(1000);
 export async function addItemAction(eventId: string, input: ItemInput): Promise<ChangeResult> {
   const viewer = await requireViewer();
   return finish(registry.addItem(viewer.id, idSchema.parse(eventId), itemSchema.parse(input)));
+}
+
+export async function addItemsAction(eventId: string, inputs: ItemInput[]): Promise<ChangeResult> {
+  const viewer = await requireViewer();
+  return finish(registry.addItems(viewer.id, idSchema.parse(eventId), itemsSchema.parse(inputs)));
 }
 
 export async function changeItemAction(itemId: string, input: ItemInput): Promise<ChangeResult> {

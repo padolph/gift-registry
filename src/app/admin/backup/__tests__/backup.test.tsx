@@ -1,16 +1,17 @@
 /** @jest-environment jsdom */
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { goToSignIn, requestBackup, requestCheck, requestRestore, saveFile } from '../backupClient';
+import { goToSignIn, requestBackup, requestCheck, requestRestore } from '../backupClient';
+import { saveFile } from '@/lib/saveFile';
 import { DownloadBackup } from '../DownloadBackup';
 import { RestoreBackup } from '../RestoreBackup';
 
 jest.mock('@/lib/passkeyClient', () => ({}));
+jest.mock('@/lib/saveFile', () => ({ ...jest.requireActual('@/lib/saveFile'), saveFile: jest.fn() }));
 jest.mock('../backupClient', () => ({
   requestBackup: jest.fn(),
   requestCheck: jest.fn(),
   requestRestore: jest.fn(),
-  saveFile: jest.fn(),
   goToSignIn: jest.fn(),
 }));
 
