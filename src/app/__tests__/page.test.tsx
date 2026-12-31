@@ -41,6 +41,12 @@ describe('EventsPage', () => {
     expect(screen.getByText('Lists for Nora and Theo')).toBeInTheDocument();
   });
 
+  it('says “List” when only one person has one', async () => {
+    listEvents.mockResolvedValue([{ ...event, name: 'Birthday', listOwners: ['Nora'] }]);
+    render(await EventsPage());
+    expect(screen.getByText('List for Nora')).toBeInTheDocument();
+  });
+
   it('explains an empty page', async () => {
     listEvents.mockResolvedValue([]);
     render(await EventsPage());
