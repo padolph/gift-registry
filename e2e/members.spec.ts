@@ -434,7 +434,7 @@ test('two people tap at once, one gets the gift, and its owner never finds out',
 
   await openList(theoPage, party, nora);
   await openList(junePage, party, nora);
-  const buyMug = { name: 'I bought this: Mug' };
+  const buyMug = { name: 'Mark as bought: Mug' };
   await Promise.all([theoPage, junePage].map((buyer) => buyer.getByRole('button', buyMug).click()));
   const refusal = 'Someone else already bought this one.';
   await expect(async () => {
@@ -483,9 +483,9 @@ test('two people tap at once, one gets the gift, and its owner never finds out',
     await buyer.goto(listAddress);
     await expect(buyer.getByText(`${nora} changed this after you bought it.`)).toBeVisible();
     await buyer.getByRole('button', { name: 'Undo buying Vase' }).click();
-    await expect(buyer.getByRole('button', { name: 'I bought this: Vase' })).toBeVisible();
+    await expect(buyer.getByRole('button', { name: 'Mark as bought: Vase' })).toBeVisible();
     await other.goto(listAddress);
-    await expect(other.getByRole('button', { name: 'I bought this: Vase' })).toBeVisible();
+    await expect(other.getByRole('button', { name: 'Mark as bought: Vase' })).toBeVisible();
   });
 
   await Promise.all([noraPage, theoPage, junePage].map((person) => person.context().close()));
@@ -515,7 +515,7 @@ test('a couple sees one total, but never what they bought each other', async ({ 
 
   const buy = async (buyer: Page, list: string, gift: string, price: string) => {
     await buyer.goto(list);
-    await buyer.getByRole('button', { name: `I bought this: ${gift}` }).click();
+    await buyer.getByRole('button', { name: `Mark as bought: ${gift}` }).click();
     await buyer.getByLabel('Price you paid').fill(price);
     await buyer.getByRole('button', { name: 'Save price' }).click();
     await expect(buyer.getByText(`You paid $${price}`)).toBeVisible();

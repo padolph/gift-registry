@@ -46,7 +46,7 @@ beforeEach(() => {
 describe('ShopperList', () => {
   it('shows what is available, what is taken, what you bought and your total', () => {
     show();
-    expect(row('Stoneware mug').getByRole('button', { name: 'I bought this: Stoneware mug' })).toBeEnabled();
+    expect(row('Stoneware mug').getByRole('button', { name: 'Mark as bought: Stoneware mug' })).toBeEnabled();
     expect(row('Bird guide').getByText('Already bought')).toBeInTheDocument();
     expect(row('Bird guide').queryByRole('button')).not.toBeInTheDocument();
     expect(row('Wool socks').getByText('You paid $18.50')).toBeInTheDocument();
@@ -56,7 +56,7 @@ describe('ShopperList', () => {
   it('marks a gift as bought and keeps the keyboard in place', async () => {
     const user = userEvent.setup();
     show();
-    await user.click(screen.getByRole('button', { name: 'I bought this: Stoneware mug' }));
+    await user.click(screen.getByRole('button', { name: 'Mark as bought: Stoneware mug' }));
     expect(buyItemAction).toHaveBeenCalledWith('mug');
     await waitFor(() => expect(row('Stoneware mug').getByRole('group', { name: 'Buying Stoneware mug' })).toHaveFocus());
   });
@@ -65,7 +65,7 @@ describe('ShopperList', () => {
     jest.mocked(buyItemAction).mockResolvedValue({ success: false, error: 'Someone else already bought this one.' });
     const user = userEvent.setup();
     const { rerender } = show();
-    await user.click(screen.getByRole('button', { name: 'I bought this: Stoneware mug' }));
+    await user.click(screen.getByRole('button', { name: 'Mark as bought: Stoneware mug' }));
     // The page also refreshes, which must not hide the explanation.
     rerender(
       <ShopperList {...list} items={[{ ...mug, purchase: { status: 'bought-by-someone-else' } }]} spentCents={0} />,
@@ -77,7 +77,7 @@ describe('ShopperList', () => {
   it('asks for the price right after you buy something, and lets you skip it', async () => {
     const user = userEvent.setup();
     const { rerender } = show([mug]);
-    await user.click(screen.getByRole('button', { name: 'I bought this: Stoneware mug' }));
+    await user.click(screen.getByRole('button', { name: 'Mark as bought: Stoneware mug' }));
     rerender(<ShopperList {...list} items={[unpriced]} spentCents={0} />);
     expect(row('Stoneware mug').getByText('You bought this')).toBeInTheDocument();
     expect(screen.getByLabelText(PRICE_LABEL)).toHaveValue('');

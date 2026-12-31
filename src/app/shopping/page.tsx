@@ -29,7 +29,7 @@ export default async function ShoppingPage() {
         </p>
         {events.length === 0 && (
           <p className="text-muted pt-8 text-lg">
-            Nothing yet. Open someone’s list, then tap “I bought this” or “Add a cash gift” to keep track of it here.
+            Nothing yet. Open someone’s list, then tap “Mark as bought” or “Add a cash gift” to keep track of it here.
           </p>
         )}
         {events.map((entry) => (

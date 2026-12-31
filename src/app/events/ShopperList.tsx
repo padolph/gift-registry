@@ -88,7 +88,7 @@ function ShopperRow({ item, ownerName, partner, archived }: ShopperRowProps) {
         {purchase.status === 'available' && !archived && (
           <button
             type="button"
-            aria-label={`I bought this: ${name}`}
+            aria-label={`Mark as bought: ${name}`}
             disabled={change.busy}
             className={buttonStyles.primary}
             onClick={() =>
@@ -101,7 +101,7 @@ function ShopperRow({ item, ownerName, partner, archived }: ShopperRowProps) {
               })
             }
           >
-            I bought this
+            Mark as bought
           </button>
         )}
         {purchase.status === 'bought-by-someone-else' && (

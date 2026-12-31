@@ -16,7 +16,7 @@ test('an admin downloads a backup, restores it, and can undo that', async ({ bro
   await openList(noraPage, party, 'Your list');
   await addGift(noraPage, { name: 'Mug', price: '32' });
   await openList(sam, party, nora);
-  await sam.getByRole('button', { name: 'I bought this: Mug' }).click();
+  await sam.getByRole('button', { name: 'Mark as bought: Mug' }).click();
   await expect(sam.getByText('You bought this')).toBeVisible();
 
   const file = await test.step('download', async () => {
