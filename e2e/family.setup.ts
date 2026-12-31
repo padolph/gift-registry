@@ -26,11 +26,11 @@ test('add a family', async ({ browser }) => {
   await addGift(alexPage, { name: 'Headlamp', price: '45' });
 
   await openList(robinPage, party, nora);
-  await robinPage.getByRole('button', { name: 'I bought this: Wool hiking socks' }).click();
+  await robinPage.getByRole('button', { name: 'Mark as bought: Wool hiking socks' }).click();
   await expect(robinPage.getByText('You bought this')).toBeVisible();
   await openList(alexPage, party, nora);
   const noraList = new URL(alexPage.url()).pathname;
-  await alexPage.getByRole('button', { name: 'I bought this: Stoneware mug' }).click();
+  await alexPage.getByRole('button', { name: 'Mark as bought: Stoneware mug' }).click();
   await alexPage.getByLabel('Price you paid').fill('28.75');
   await alexPage.getByRole('button', { name: 'Save price' }).click();
   await expect(alexPage.getByText('You paid $28.75')).toBeVisible();
