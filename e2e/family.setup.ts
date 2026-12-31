@@ -31,9 +31,9 @@ test('add a family', async ({ browser }) => {
   await openList(alexPage, party, nora);
   const noraList = new URL(alexPage.url()).pathname;
   await alexPage.getByRole('button', { name: 'I bought this: Stoneware mug' }).click();
-  await alexPage.getByLabel('Price you paid (optional)').fill('28.75');
+  await alexPage.getByLabel('Price you paid').fill('28.75');
   await alexPage.getByRole('button', { name: 'Save price' }).click();
-  await expect(alexPage.getByRole('button', { name: 'Saved' })).toBeVisible();
+  await expect(alexPage.getByText('You paid $28.75')).toBeVisible();
   await expect(alexPage.getByText(`${robin} bought this`)).toBeVisible();
 
   await openList(alexPage, party, 'Your list');

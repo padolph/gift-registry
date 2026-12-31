@@ -398,10 +398,15 @@ test('two people tap at once, one gets the gift, and its owner never finds out',
   await checkScreen(other);
 
   await test.step('the buyer keeps track of the price, and nobody else sees it', async () => {
-    await buyer.getByLabel('Price you paid (optional)').fill('27.31');
+    await buyer.getByLabel('Price you paid').fill('27.31');
     await buyer.getByRole('button', { name: 'Save price' }).click();
     await expect(buyer.getByRole('status', { name: `Your spending on ${nora}` })).toContainText('$27.31');
+    await expect(buyer.getByText('You paid $27.31')).toBeVisible();
     await checkScreen(buyer);
+    await buyer.getByRole('button', { name: 'Edit price for Mug' }).click();
+    await expect(buyer.getByLabel('Price you paid')).toHaveValue('27.31');
+    await checkScreen(buyer);
+    await buyer.getByRole('button', { name: 'Cancel' }).click();
     await buyer.getByRole('link', { name: 'Shopping' }).click();
     await expect(buyer.getByRole('listitem').filter({ hasText: 'Mug' }).last()).toContainText('$27.31');
     await checkScreen(buyer);
@@ -461,9 +466,9 @@ test('a couple sees one total, but never what they bought each other', async ({ 
   const buy = async (buyer: Page, list: string, gift: string, price: string) => {
     await buyer.goto(list);
     await buyer.getByRole('button', { name: `I bought this: ${gift}` }).click();
-    await buyer.getByLabel('Price you paid (optional)').fill(price);
+    await buyer.getByLabel('Price you paid').fill(price);
     await buyer.getByRole('button', { name: 'Save price' }).click();
-    await expect(buyer.getByRole('button', { name: 'Saved' })).toBeVisible();
+    await expect(buyer.getByText(`You paid $${price}`)).toBeVisible();
   };
 
   await test.step('both see the same total for Nora', async () => {

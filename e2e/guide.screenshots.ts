@@ -28,9 +28,9 @@ async function picture(page: Page, name: string, center?: Locator): Promise<void
 const buy = async (page: Page, gift: string, price: string) => {
   await page.getByRole('button', { name: `I bought this: ${gift}` }).click();
   const group = page.getByRole('group', { name: `Buying ${gift}` });
-  await group.getByLabel('Price you paid (optional)').fill(price);
+  await group.getByLabel('Price you paid').fill(price);
   await group.getByRole('button', { name: 'Save price' }).click();
-  await expect(group.getByRole('button', { name: 'Saved' })).toBeVisible();
+  await expect(group.getByText(/^You paid /)).toBeVisible();
 };
 
 test('take the pictures', async ({ browser }) => {

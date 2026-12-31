@@ -91,7 +91,7 @@ export function OwnerList({ eventId, items: savedItems }: OwnerListProps) {
       )}
       <ul className="divide-line divide-y">
         {items.map((item, index) => (
-          <li key={item.id} className="py-5">
+          <li key={item.id} className="py-3">
             {editing === item.id ? (
               <ItemForm
                 item={item}
@@ -101,7 +101,7 @@ export function OwnerList({ eventId, items: savedItems }: OwnerListProps) {
                 onClose={closeForm}
               />
             ) : (
-              <div className="grid gap-1 sm:flex sm:items-start sm:gap-6">
+              <div className="grid sm:flex sm:items-start sm:gap-6">
                 <ItemDetails item={item} />
                 <div className="-ml-3 flex items-center sm:ml-0">
                   <button

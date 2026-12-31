@@ -61,7 +61,7 @@ function ItemList({ items }: { items: OwnerItem[] }) {
   return (
     <ul className="border-line divide-line divide-y border-t">
       {items.map((item) => (
-        <li key={item.id} className="py-5">
+        <li key={item.id} className="py-3">
           <ItemDetails item={item} />
         </li>
       ))}

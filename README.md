@@ -50,7 +50,7 @@ You'll never see whether something has been bought, so it's safe to change your 
 ### Buying for others
 
 1. Open an event, then someone's list.
-2. When you buy something, tap **I bought this** so nobody else gets the same gift. You can add what you paid.
+2. When you buy something, tap **I bought this** so nobody else gets the same gift. You can add what you paid then, or later with **Add price**. Once it's saved, you'll see **You paid** and the amount. **Edit price** changes it.
 3. If you change your mind, tap **Undo**.
 
 Others see **Already bought**, but not by whom or for how much. The list's owner sees nothing at all.
