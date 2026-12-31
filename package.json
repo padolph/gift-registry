@@ -1,6 +1,6 @@
 {
   "name": "gift-registry",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Private, invite-only gift registry for families.",
   "license": "MIT",
   "private": true,

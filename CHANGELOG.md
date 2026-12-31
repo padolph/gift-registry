@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/padolph/gift-registry/compare/v0.4.1...v0.5.0) (2026-12-31)
+
+
+### Features
+
+* make lists compact and saved prices obvious ([#25](https://github.com/padolph/gift-registry/issues/25)) ([4a05492](https://github.com/padolph/gift-registry/commit/4a05492961dd3dc9fe15dd1b316fa8a35c17b561))
+
 ## [0.4.1](https://github.com/padolph/gift-registry/compare/v0.4.0...v0.4.1) (2026-12-31)
 
 
