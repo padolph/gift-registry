@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.1](https://github.com/padolph/gift-registry/compare/v0.8.0...v0.8.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* make the buy button say what it does ([#34](https://github.com/padolph/gift-registry/issues/34)) ([82f64f0](https://github.com/padolph/gift-registry/commit/82f64f00c90a42d788f7f1be2464e6e0caa4cb45))
+
 ## [0.8.0](https://github.com/padolph/gift-registry/compare/v0.7.0...v0.8.0) (2026-12-31)
 
 
