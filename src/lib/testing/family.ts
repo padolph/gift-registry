@@ -62,9 +62,12 @@ export async function createFamily(db: Database) {
   const buy = (itemId: string, buyerId: string, pricePaidCents: number | null = null) =>
     db.purchase.create({ data: { itemId, buyerId, pricePaidCents, itemRevision: 1 } });
 
+  const giveCash = (recipientId: string, giverId: string, amountCents: number, note: string | null = null) =>
+    db.cashGift.create({ data: { eventId: holiday.id, recipientId, giverId, amountCents, note } });
+
   /** Makes two people share their spending. */
   const pair = (...ids: [string, string]) =>
     db.user.updateMany({ where: { id: { in: ids } }, data: { spendingGroup: ids.join() } });
 
-  return { dad, nora, theo, june, holiday, birthday, buy, pair };
+  return { dad, nora, theo, june, holiday, birthday, buy, giveCash, pair };
 }

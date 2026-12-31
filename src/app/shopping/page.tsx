@@ -29,7 +29,7 @@ export default async function ShoppingPage() {
         </p>
         {events.length === 0 && (
           <p className="text-muted pt-8 text-lg">
-            Nothing yet. Open someone’s list and tap “I bought this” to keep track of it here.
+            Nothing yet. Open someone’s list, then tap “I bought this” or “Add a cash gift” to keep track of it here.
           </p>
         )}
         {events.map((entry) => (
@@ -79,6 +79,16 @@ function EventShopping({ partner, event, totalCents, people }: ShoppingEvent & {
                   <span className="tabular-nums">
                     {gift.pricePaidCents === null ? 'No price' : formatCents(gift.pricePaidCents)}
                   </span>
+                </li>
+              ))}
+              {person.cash.map((cash) => (
+                <li key={cash.byPartner ? 'partner' : 'you'} className="flex justify-between gap-4">
+                  <span className="min-w-0 wrap-anywhere">
+                    Cash gift
+                    {cash.note && <span className="block text-sm whitespace-pre-line">{cash.note}</span>}
+                    {cash.byPartner && <span className="block text-sm">From {partner}</span>}
+                  </span>
+                  <span className="tabular-nums">{formatCents(cash.amountCents)}</span>
                 </li>
               ))}
             </ul>

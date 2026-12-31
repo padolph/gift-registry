@@ -1,6 +1,7 @@
 import type { Event } from '@/generated/prisma/client';
 import type { Database } from '@/lib/database/database';
 import type {
+  CashGift,
   EventDetail,
   EventListing,
   EventSummary,
@@ -12,9 +13,9 @@ import type {
 import { AccessError, findPartner, listOwnersOf, requireActiveUser, requireEvent } from './access';
 
 /**
- * Everything the app reads about items and purchases comes from this file. Each
- * function returns only what the viewer may receive, so its result is safe to
- * send to their browser. See the visibility rules in .ai/app-specification.md.
+ * Everything the app reads about items, purchases and cash gifts comes from this
+ * file. Each function returns only what the viewer may receive, so its result is
+ * safe to send to their browser. See the visibility rules in .ai/app-specification.md.
  */
 
 /** The fields everyone may see. Nothing here depends on whether an item was bought. */
@@ -90,7 +91,7 @@ export async function getList(db: Database, viewerId: string, eventId: string, o
   if (!owner) throw new AccessError();
 
   if (owner.id === viewerId) {
-    // Purchases must never be part of this query.
+    // Purchases and cash gifts must never be looked up here.
     const items = await db.item.findMany({
       where: { eventId, ownerId, removedAt: null },
       select: itemFields,
@@ -112,13 +113,25 @@ export async function getList(db: Database, viewerId: string, eventId: string, o
     ...item,
     purchase: describePurchase(buyers, { revision, removedAt }, purchase),
   }));
+  const given = await db.cashGift.findMany({
+    where: { eventId, recipientId: ownerId, giverId: { in: idsOf(buyers) } },
+    select: { giverId: true, amountCents: true, note: true },
+  });
+  const cashFrom = (giverId: string | undefined): CashGift | null => {
+    const gift = given.find((candidate) => candidate.giverId === giverId);
+    return gift ? { amountCents: gift.amountCents, note: gift.note } : null;
+  };
   return {
     kind: 'shopper',
     event: summarize(event),
     owner,
     items,
     partner: partner?.name ?? null,
-    spentCents: sum(items.map(({ purchase }) => ('pricePaidCents' in purchase ? purchase.pricePaidCents : 0))),
+    cash: { yours: cashFrom(viewerId), partners: cashFrom(partner?.id) },
+    spentCents: sum([
+      ...items.map(({ purchase }) => ('pricePaidCents' in purchase ? purchase.pricePaidCents : 0)),
+      ...given.map(({ amountCents }) => amountCents),
+    ]),
   };
 }
 
@@ -131,58 +144,82 @@ export async function getPartner(db: Database, viewerId: string): Promise<string
 export async function getShopping(db: Database, viewerId: string): Promise<Shopping> {
   await requireActiveUser(db, viewerId);
   const partner = await findPartner(db, viewerId);
+  const spenders = { in: idsOf({ viewerId, partnerId: partner?.id }) };
+  const event = { include: { listOwners: { select: { userId: true } } } };
+  const owner = { select: { id: true, name: true, active: true } };
+  // A partner's gifts for the viewer must never be part of these two queries.
   const purchases = await db.purchase.findMany({
-    // A partner's gifts for the viewer must never be part of this query.
-    where: { buyerId: { in: idsOf({ viewerId, partnerId: partner?.id }) }, item: { ownerId: { not: viewerId } } },
+    where: { buyerId: spenders, item: { ownerId: { not: viewerId } } },
     select: {
       buyerId: true,
       pricePaidCents: true,
       itemRevision: true,
-      item: {
-        select: {
-          id: true,
-          name: true,
-          revision: true,
-          removedAt: true,
-          event: { include: { listOwners: { select: { userId: true } } } },
-          owner: { select: { id: true, name: true, active: true } },
-        },
-      },
+      item: { select: { id: true, name: true, revision: true, removedAt: true, event, owner } },
     },
-    orderBy: [
-      { item: { event: { date: 'asc' } } },
-      { item: { eventId: 'asc' } },
-      { item: { owner: { name: 'asc' } } },
-      { item: { ownerId: 'asc' } },
-      { item: { position: 'asc' } },
-    ],
+    orderBy: [{ item: { position: 'asc' } }, { itemId: 'asc' }],
+  });
+  const cashGifts = await db.cashGift.findMany({
+    where: { giverId: spenders, recipientId: { not: viewerId } },
+    select: { giverId: true, amountCents: true, note: true, event, recipient: owner },
   });
 
-  const events = Map.groupBy(purchases, ({ item }) => item.event.id);
-  const shopping = [...events.values()].map((inEvent) => {
-    const { event } = first(inEvent).item;
-    const people = [...Map.groupBy(inEvent, ({ item }) => item.owner.id).values()].map((forPerson) => ({
-      ...describeOwner(event, first(forPerson).item.owner),
-      totalCents: sum(forPerson.map((purchase) => purchase.pricePaidCents)),
-      gifts: forPerson.map(({ buyerId, item, itemRevision, pricePaidCents }) => ({
-        itemId: item.id,
-        name: item.name,
-        byPartner: buyerId !== viewerId,
-        pricePaidCents,
-        notice: noticeFor(item, itemRevision),
-      })),
-    }));
+  const entries = [
+    ...purchases.map((purchase) => ({ kind: 'gift' as const, event: purchase.item.event, person: purchase.item.owner, purchase })),
+    ...cashGifts
+      .toSorted((a, b) => Number(a.giverId !== viewerId) - Number(b.giverId !== viewerId))
+      .map((cash) => ({ kind: 'cash' as const, event: cash.event, person: cash.recipient, cash })),
+  ].sort(
+    (a, b) =>
+      Number(a.event.archivedAt !== null) - Number(b.event.archivedAt !== null) ||
+      compare(a.event.date, b.event.date) ||
+      compare(a.event.id, b.event.id) ||
+      compare(a.person.name, b.person.name) ||
+      compare(a.person.id, b.person.id),
+  );
+
+  const events = [...Map.groupBy(entries, (entry) => entry.event.id).values()].map((inEvent) => {
+    const people = [...Map.groupBy(inEvent, ({ person }) => person.id).values()].map((forPerson) => {
+      const gifts = forPerson.flatMap((entry) => (entry.kind === 'gift' ? [describeGift(viewerId, entry.purchase)] : []));
+      const cash = forPerson.flatMap((entry) =>
+        entry.kind === 'cash'
+          ? [{ amountCents: entry.cash.amountCents, note: entry.cash.note, byPartner: entry.cash.giverId !== viewerId }]
+          : [],
+      );
+      return {
+        ...describeOwner(first(forPerson).event, first(forPerson).person),
+        totalCents: sum([...gifts.map(({ pricePaidCents }) => pricePaidCents), ...cash.map(({ amountCents }) => amountCents)]),
+        gifts,
+        cash,
+      };
+    });
     return {
-      event: summarize(event),
+      event: summarize(first(inEvent).event),
       totalCents: sum(people.map((person) => person.totalCents)),
       people,
     };
   });
+  return { partner: partner?.name ?? null, events };
+}
+
+interface OwnPurchase {
+  buyerId: string;
+  pricePaidCents: number | null;
+  itemRevision: number;
+  item: ItemState & { id: string; name: string };
+}
+
+function describeGift(viewerId: string, { buyerId, pricePaidCents, itemRevision, item }: OwnPurchase) {
   return {
-    partner: partner?.name ?? null,
-    events: shopping.sort((a, b) => Number(a.event.archived) - Number(b.event.archived)),
+    itemId: item.id,
+    name: item.name,
+    byPartner: buyerId !== viewerId,
+    pricePaidCents,
+    notice: noticeFor(item, itemRevision),
   };
 }
+
+/** The same order the database uses. */
+const compare = (a: string, b: string): number => (a < b ? -1 : Number(a > b));
 
 function describeOwner(
   event: { everyoneHasList: boolean; listOwners: { userId: string }[] },

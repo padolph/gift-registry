@@ -90,6 +90,7 @@ describe('deleting an event', () => {
       await test.db.eventListOwner.findMany(),
       await test.db.item.findMany(),
       await test.db.purchase.findMany(),
+      await test.db.cashGift.findMany(),
       await test.db.auditEntry.findMany(),
     ]);
 
@@ -123,6 +124,7 @@ describe('deleting an event', () => {
 
   it('answers the same whether or not anything was bought', async () => {
     await family.buy('dad-skillet', 'user-june', 4000);
+    await family.giveCash('user-dad', 'user-june', 5000);
     const bought = await deleteEvent(test.db, recentDad, 'event-holiday');
     expect(bought).toEqual(await deleteEvent(test.db, recentDad, 'event-birthday'));
   });
@@ -142,5 +144,5 @@ it('never looks at purchases', async () => {
   await changeEvent(test.db, dad, 'event-birthday', { ...reunion, listOwnerIds: ['user-theo'] });
   await setArchived(test.db, dad, 'event-birthday', true);
   await getEventSettings(test.db, dad, 'event-birthday');
-  expect(test.queries.join()).not.toMatch(/Purchase|Item/);
+  expect(test.queries.join()).not.toMatch(/Purchase|Item|CashGift/);
 });

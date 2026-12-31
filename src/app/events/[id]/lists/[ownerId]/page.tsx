@@ -41,14 +41,16 @@ export default async function ListPage({ params }: ListPageProps) {
 function ListContents({ list }: { list: ListView }) {
   const { archived, id } = list.event;
   if (list.kind === 'owner' && !archived) return <OwnerList eventId={id} items={list.items} />;
-  if (list.kind === 'owner' || list.items.length === 0) return <ItemList items={list.items} />;
+  if (list.kind === 'owner') return <ItemList items={list.items} />;
   return (
     <>
       <RefreshOnReturn />
       <ShopperList
-        ownerName={list.owner.name}
+        eventId={id}
+        owner={list.owner}
         partner={list.partner}
         items={list.items}
+        cash={list.cash}
         spentCents={list.spentCents}
         archived={archived}
       />

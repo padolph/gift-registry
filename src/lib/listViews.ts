@@ -28,6 +28,13 @@ export interface ShopperItem extends OwnerItem {
   purchase: Purchase;
 }
 
+/** Money, or a promise to pay for something. Only its giver and their partner may ever receive this. */
+export interface CashGift {
+  amountCents: number;
+  /** What it's for. */
+  note: string | null;
+}
+
 export interface EventSummary {
   id: string;
   name: string;
@@ -59,7 +66,8 @@ export type ListView =
       items: ShopperItem[];
       /** Whose spending is added to the viewer's. Null for nobody, and always null on the partner's own list. */
       partner: string | null;
-      /** What the viewer, and any partner, paid for this person in this event. */
+      cash: { yours: CashGift | null; partners: CashGift | null };
+      /** What the viewer, and any partner, paid for or gave this person in this event. */
       spentCents: number;
     };
 
@@ -86,5 +94,6 @@ export interface ShoppingEvent {
       pricePaidCents: number | null;
       notice: PurchaseNotice;
     }[];
+    cash: (CashGift & { byPartner: boolean })[];
   }[];
 }

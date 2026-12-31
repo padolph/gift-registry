@@ -7,42 +7,56 @@ import { Icon } from '@/components/Icon';
 import { ItemDetails } from '@/components/ItemDetails';
 import { TextField } from '@/components/TextField';
 import { useProtectedChange, type ProtectedChange } from '@/components/useProtectedChange';
-import type { PurchaseNotice, ShopperItem } from '@/lib/listViews';
+import type { CashGift, PurchaseNotice, ShopperItem } from '@/lib/listViews';
 import { PRICE_ERROR } from '@/lib/messages';
 import { formatCents, parsePrice } from '@/lib/money';
 import { buyItemAction, setPricePaidAction, undoPurchaseAction } from './actions';
+import { CashGiftDetails, CashGiftRow } from './CashGifts';
 
 interface ShopperListProps {
-  ownerName: string;
+  eventId: string;
+  owner: { id: string; name: string };
   /** Whose spending is added to yours, if anyone's. */
   partner: string | null;
   items: ShopperItem[];
-  /** What you, and any partner, have paid for this person in this event. */
+  cash: { yours: CashGift | null; partners: CashGift | null };
+  /** What you, and any partner, have paid for or given this person in this event. */
   spentCents: number;
   /** An archived event shows what happened, but nothing in it can change. */
   archived: boolean;
 }
 
 /** Someone else's list, where you can mark what you bought. */
-export function ShopperList({ ownerName, partner, items, spentCents, archived }: ShopperListProps) {
+export function ShopperList({ eventId, owner, partner, items, cash, spentCents, archived }: ShopperListProps) {
   return (
     <>
       <div
         role="status"
-        aria-label={partner ? `Spending on ${ownerName} by you and ${partner}` : `Your spending on ${ownerName}`}
+        aria-label={partner ? `Spending on ${owner.name} by you and ${partner}` : `Your spending on ${owner.name}`}
         className="flex flex-wrap items-baseline justify-between gap-x-4 pb-3"
       >
         <span className="text-muted min-w-0 text-sm wrap-anywhere sm:text-base">
-          {partner ? `You and ${partner} have spent on ${ownerName}` : `You’ve spent on ${ownerName}`}
+          {partner ? `You and ${partner} have spent on ${owner.name}` : `You’ve spent on ${owner.name}`}
         </span>
         <span className="text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">{formatCents(spentCents)}</span>
       </div>
+      {items.length === 0 && <p className="border-line text-muted border-t py-3 text-lg">Nothing on this list yet.</p>}
       <ul className="border-line divide-line divide-y border-t">
         {items.map((item) => (
           <li key={item.id} className="py-3">
-            <ShopperRow item={item} ownerName={ownerName} partner={partner} archived={archived} />
+            <ShopperRow item={item} ownerName={owner.name} partner={partner} archived={archived} />
           </li>
         ))}
+        {cash.partners && (
+          <li className="py-3">
+            <CashGiftDetails gift={cash.partners} from={partner ?? undefined} />
+          </li>
+        )}
+        {(cash.yours || !archived) && (
+          <li className="py-3">
+            <CashGiftRow eventId={eventId} owner={owner} partner={partner} gift={cash.yours} archived={archived} />
+          </li>
+        )}
       </ul>
     </>
   );

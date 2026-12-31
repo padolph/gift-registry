@@ -87,6 +87,14 @@ test('take the pictures', async ({ browser }) => {
   await sam.reload();
   await picture(sam, 'buying', sam.getByRole('group', { name: 'Buying Stoneware mug' }));
 
+  await sam.getByRole('button', { name: 'Add a cash gift' }).click();
+  await sam.getByLabel('Amount').fill('40');
+  await sam.getByLabel('What it’s for (optional)').fill('A haircut, and lunch out after');
+  await picture(sam, 'add-cash', sam.getByRole('group', { name: 'Your cash gift' }));
+  await sam.getByRole('button', { name: 'Save cash gift' }).click();
+  await expect(sam.getByRole('button', { name: 'Remove cash gift' })).toBeVisible();
+  await picture(sam, 'cash-gift', sam.getByRole('group', { name: 'Your cash gift' }));
+
   await sam.goto('/shopping');
   await picture(sam, 'shopping');
   await sam.goto('/');

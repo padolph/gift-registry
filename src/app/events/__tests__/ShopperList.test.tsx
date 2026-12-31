@@ -1,4 +1,5 @@
 /** @jest-environment jsdom */
+import type { ComponentProps } from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ShopperItem } from '@/lib/listViews';
@@ -24,8 +25,17 @@ function row(name: string) {
   if (!item) throw new Error(`No row for ${name}`);
   return within(item);
 }
-const show = (items = [mug, book, socks], archived = false, partner: string | null = null) =>
-  render(<ShopperList ownerName="Nora" partner={partner} items={items} spentCents={1850} archived={archived} />);
+const list: ComponentProps<typeof ShopperList> = {
+  eventId: 'event',
+  owner: { id: 'user-nora', name: 'Nora' },
+  partner: null,
+  items: [mug, book, socks],
+  cash: { yours: null, partners: null },
+  spentCents: 1850,
+  archived: false,
+};
+const show = (items = list.items, archived = false, partner: string | null = null) =>
+  render(<ShopperList {...list} items={items} archived={archived} partner={partner} />);
 
 beforeEach(() => {
   for (const action of [buyItemAction, setPricePaidAction, undoPurchaseAction]) {
@@ -58,7 +68,7 @@ describe('ShopperList', () => {
     await user.click(screen.getByRole('button', { name: 'I bought this: Stoneware mug' }));
     // The page also refreshes, which must not hide the explanation.
     rerender(
-      <ShopperList ownerName="Nora" partner={null} items={[{ ...mug, purchase: { status: 'bought-by-someone-else' } }]} spentCents={0} archived={false} />,
+      <ShopperList {...list} items={[{ ...mug, purchase: { status: 'bought-by-someone-else' } }]} spentCents={0} />,
     );
     expect(row('Stoneware mug').getByText('Someone else already bought this one.')).toHaveRole('alert');
     expect(row('Stoneware mug').getByText('Already bought')).toBeInTheDocument();
@@ -68,7 +78,7 @@ describe('ShopperList', () => {
     const user = userEvent.setup();
     const { rerender } = show([mug]);
     await user.click(screen.getByRole('button', { name: 'I bought this: Stoneware mug' }));
-    rerender(<ShopperList ownerName="Nora" partner={null} items={[unpriced]} spentCents={0} archived={false} />);
+    rerender(<ShopperList {...list} items={[unpriced]} spentCents={0} />);
     expect(row('Stoneware mug').getByText('You bought this')).toBeInTheDocument();
     expect(screen.getByLabelText(PRICE_LABEL)).toHaveValue('');
     await user.click(screen.getByRole('button', { name: 'Skip' }));
@@ -98,7 +108,7 @@ describe('ShopperList', () => {
     await waitFor(() => expect(screen.queryByRole('textbox')).not.toBeInTheDocument());
     expect(screen.getByRole('group', { name: 'Buying Wool socks' })).toHaveFocus();
     rerender(
-      <ShopperList ownerName="Nora" partner={null} items={[{ ...socks, purchase: { ...bought, pricePaidCents: 2000 } }]} spentCents={2000} archived={false} />,
+      <ShopperList {...list} items={[{ ...socks, purchase: { ...bought, pricePaidCents: 2000 } }]} spentCents={2000} />,
     );
     expect(screen.getByText('You paid $20')).toBeInTheDocument();
   });
@@ -182,7 +192,8 @@ describe('ShopperList', () => {
     expect(row('Stoneware mug').getByText('Theo bought this for $18.50')).toBeInTheDocument();
     expect(row('Bird guide').getByText('Theo bought this, with no price yet')).toBeInTheDocument();
     expect(row('Bird guide').getByText('Nora took this off the list after Theo bought it.')).toBeInTheDocument();
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(row('Stoneware mug').queryByRole('button')).not.toBeInTheDocument();
+    expect(row('Bird guide').queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('only shows what happened once the event is archived', () => {

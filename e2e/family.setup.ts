@@ -36,6 +36,16 @@ test('add a family', async ({ browser }) => {
   await expect(alexPage.getByText('You paid $28.75')).toBeVisible();
   await expect(alexPage.getByText(`${robin} bought this`)).toBeVisible();
 
+  // Both partners give cash, and the note is long, so the other tests see the fullest screens.
+  for (const [page, amount, note] of [[alexPage, '60', 'A salon day\nand a car wash'], [robinPage, '25.50', 'Lunch out']] as const) {
+    await openList(page, party, nora);
+    await page.getByRole('button', { name: 'Add a cash gift' }).click();
+    await page.getByLabel('Amount').fill(amount);
+    await page.getByLabel('What it’s for (optional)').fill(note);
+    await page.getByRole('button', { name: 'Save cash gift' }).click();
+    await expect(page.getByRole('button', { name: 'Remove cash gift' })).toBeVisible();
+  }
+
   await openList(alexPage, party, 'Your list');
   const alexList = new URL(alexPage.url()).pathname;
   const family: Family = {

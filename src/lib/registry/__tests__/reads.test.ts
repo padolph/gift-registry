@@ -177,6 +177,7 @@ describe('shopping summary', () => {
         hasList: true,
         totalCents: 6200,
         gifts: [{ itemId: 'june-kneeler', name: 'Gift june-kneeler', byPartner: false, pricePaidCents: 6200, notice: null }],
+        cash: [],
       },
       {
         id: 'user-nora',
@@ -184,6 +185,7 @@ describe('shopping summary', () => {
         hasList: true,
         totalCents: 3000,
         gifts: [{ itemId: 'nora-mug', name: 'Gift nora-mug', byPartner: false, pricePaidCents: 3000, notice: null }],
+        cash: [],
       },
     ]);
     expect(JSON.stringify(shopping)).not.toContain('7777');
