@@ -186,7 +186,7 @@ test('an admin adds an event and a person, who joins and later loses access', as
     await theirPage.getByRole('button', { name: 'Create my passkey' }).click();
     await theirPage.getByRole('link', { name: 'Events' }).click();
     await expect(theirPage.getByRole('heading', { name: party })).toBeVisible();
-    await expect(theirPage.getByText(`Lists for ${nora}`)).toBeVisible();
+    await expect(theirPage.getByText(`List for ${nora}`)).toBeVisible();
     await expect(theirPage.getByRole('link', { name: 'Admin' })).toHaveCount(0);
     expect(theirProblems).toEqual([]);
 

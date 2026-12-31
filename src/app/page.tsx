@@ -10,7 +10,8 @@ import { registry } from '@/lib/registry';
 
 function describeLists({ listOwners }: EventListing): string {
   if (listOwners === 'everyone') return 'Everyone has a list';
-  return listOwners.length > 0 ? `Lists for ${new Intl.ListFormat('en-US').format(listOwners)}` : 'No lists yet';
+  if (listOwners.length === 0) return 'No lists yet';
+  return `${listOwners.length === 1 ? 'List' : 'Lists'} for ${new Intl.ListFormat('en-US').format(listOwners)}`;
 }
 
 export default async function EventsPage() {
