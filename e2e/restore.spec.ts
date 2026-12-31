@@ -30,7 +30,9 @@ test('an admin downloads a backup, restores it, and can undo that', async ({ bro
     ]);
     expect(download.suggestedFilename()).toMatch(/^gift-registry-\d{4}-\d{2}-\d{2}\.backup$/);
     await expect(sam.getByText('Backup saved.')).toBeVisible();
-    const saved = await download.path();
+    // The browser can be in a container, where its own copy is out of reach.
+    const saved = test.info().outputPath('saved.backup');
+    await download.saveAs(saved);
     expect(readFileSync(saved, 'latin1')).not.toMatch(/SQLite|Nora|Mug/);
     return saved;
   });

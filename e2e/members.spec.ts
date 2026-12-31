@@ -361,7 +361,8 @@ test('someone keeps a list, and the family sees it', async ({ page, browser, bro
     await checkScreen(noraPage);
     const download = noraPage.waitForEvent('download');
     await noraPage.getByRole('button', { name: 'Download list' }).click();
-    const file = await (await download).path();
+    const file = test.info().outputPath('list.json');
+    await (await download).saveAs(file);
     const list = JSON.parse(readFileSync(file, 'utf8')) as { gifts: object[] };
     expect(list.gifts).toMatchObject([{ name: 'Socks', price: 18.5 }, { name: 'Tall mug', link: 'https://shop.example/mug' }]);
 
