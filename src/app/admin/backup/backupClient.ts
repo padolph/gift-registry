@@ -29,15 +29,6 @@ export async function requestRestore(source: RestoreSource): Promise<AdminResult
   return (await send('restore', source)).json();
 }
 
-export function saveFile(file: Blob, name: string): void {
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(file);
-  link.download = name;
-  link.click();
-  // Safari needs the address to stay valid for a moment.
-  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
-}
-
 /** Everyone is signed out by now, so loading the page again leads to the sign-in screen. */
 export function goToSignIn(): void {
   window.location.reload();

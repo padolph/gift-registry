@@ -1,5 +1,5 @@
 import { createFamily, openTestDatabase, type TestDatabase } from '@/lib/testing/family';
-import { addItem, changeItem, removeItem, reorderItems, type ItemInput } from '../lists';
+import { addItem, addItems, changeItem, removeItem, reorderItems, type ItemInput } from '../lists';
 import { getList, getShopping } from '../reads';
 
 let test: TestDatabase;
@@ -66,6 +66,28 @@ describe('changing a list', () => {
     expect((await myNames()).at(-1)).toBe('Kettle');
     const list = await getList(test.db, 'user-nora', 'event-holiday', 'user-nora');
     expect(list.items.at(-1)).toMatchObject(kettle);
+  });
+
+  it('adds many at once, in order, or none at all', async () => {
+    const [one, two] = [{ ...kettle, name: 'One' }, { ...kettle, name: 'Two', description: '' }];
+    expect(await addItems(test.db, 'user-nora', 'event-holiday', [one, two])).toEqual({ success: true });
+    expect((await myNames()).slice(-2)).toEqual(['One', 'Two']);
+    const before = await allItems();
+    expect(await addItems(test.db, 'user-nora', 'event-holiday', Array(196).fill(one))).toEqual({
+      success: false,
+      error: 'A list can have up to 200 gifts, and yours has 5.',
+    });
+    await expect(addItems(test.db, 'user-theo', 'event-birthday', [one])).rejects.toThrow('Not found');
+    expect(await allItems()).toBe(before);
+  });
+
+  it('counts only the gifts that its owner can see', async () => {
+    await family.buy('nora-mug', 'user-theo');
+    await removeItem(test.db, 'user-nora', 'nora-mug');
+    expect(await addItems(test.db, 'user-nora', 'event-holiday', Array(199).fill(kettle))).toMatchObject({
+      error: 'A list can have up to 200 gifts, and yours has 2.',
+    });
+    expect(await addItems(test.db, 'user-nora', 'event-holiday', Array(198).fill(kettle))).toEqual({ success: true });
   });
 
   it('limits how long a list can get', async () => {

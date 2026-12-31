@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { OwnerItem } from '@/lib/listViews';
 import { safeLink } from '@/lib/links';
 import { formatCents } from '@/lib/money';
-import { Icon } from './Icon';
+import { ShortLink, TextWithLinks } from './ShortLink';
 
 interface ItemDetailsProps {
   item: OwnerItem;
@@ -23,26 +23,22 @@ export function ItemDetails({ item, children }: ItemDetailsProps) {
       </div>
       <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
         <div className="min-w-40 flex-1">
-          <p className="text-muted wrap-anywhere">
-            {item.description}
-            {link && (
-              <>
-                {' '}
-                {/* The padding makes it easier to tap without making the line taller. */}
-                <a
-                  href={link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-accent -my-2.5 inline-block max-w-full py-2.5 font-semibold underline-offset-4 hover:underline"
-                >
-                  link
-                  <span className="sr-only">{` to ${item.name} (opens in a new tab)`}</span>
-                  <Icon name="external" className="ml-1 inline size-4 align-[-0.125em]" />
-                </a>
-              </>
-            )}
-          </p>
-          {item.comment && <p className="wrap-anywhere">“{item.comment}”</p>}
+          {(item.description || link) && (
+            <p className="text-muted wrap-anywhere">
+              {item.description}
+              {link && (
+                <>
+                  {' '}
+                  <ShortLink href={link} about={`to ${item.name}`} />
+                </>
+              )}
+            </p>
+          )}
+          {item.comment && (
+            <p className="wrap-anywhere whitespace-pre-line">
+              “<TextWithLinks text={item.comment} about={`in the comment about ${item.name}`} />”
+            </p>
+          )}
         </div>
         {children}
       </div>

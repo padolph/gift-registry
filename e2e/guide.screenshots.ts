@@ -72,6 +72,16 @@ test('take the pictures', async ({ browser }) => {
   await nora.getByLabel('Price (optional)').fill('27.95');
   await picture(nora, 'add-a-gift');
 
+  await openList(nora, holiday, 'Your list');
+  await nora.getByRole('link', { name: 'Import or export' }).click();
+  await nora.getByLabel('Exported list').fill(JSON.stringify([
+    { name: 'Large stoneware mug', description: 'Any color but red', link: 'https://shop.example/mug?size=large' },
+    { name: 'Garden trowel', description: 'With a wooden handle', price: 14 },
+    { name: 'Puzzle', description: '1000 pieces, a map or a garden', link: 'https://games.example/puzzle', price: 19 },
+  ]));
+  await nora.getByRole('button', { name: 'Review gifts' }).click();
+  await picture(nora, 'import', nora.getByRole('region', { name: 'Might be a repeat' }));
+
   await openList(theo, holiday, 'Your list');
   await addGift(theo, { name: 'Headlamp', description: 'Rechargeable', price: '45' });
   await addGift(theo, { name: 'Chess set', description: 'Wooden, with a folding board', price: '38' });

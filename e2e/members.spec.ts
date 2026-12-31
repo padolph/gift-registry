@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type BrowserContext, type Page, type Request } from '@playwright/test';
 import { version } from '../package.json';
 import { checkScreen, watchForProblems } from './checkScreen';
@@ -9,7 +10,7 @@ test.describe.configure({ mode: 'serial' });
 /** Text from inside the protected pages. Their fixed titles are not secret. */
 const PROTECTED = /Coming up|Passkeys|>People<|Sam|Add and create a link|Wrapping paper|listOwnerIds|Download a backup|Only you can see/;
 
-for (const address of ['/', '/account', '/admin', '/admin/people/new', '/admin/events/new', '/admin/backup', '/events/x', '/events/x/lists/y', '/shopping']) {
+for (const address of ['/', '/account', '/admin', '/admin/people/new', '/admin/events/new', '/admin/backup', '/events/x', '/events/x/lists/y', '/events/x/import', '/shopping']) {
   test(`${address} sends a stranger to sign in, without any content`, async ({ page, request }) => {
     const response = await request.get(address, { maxRedirects: 0 });
     expect(response.status()).toBe(307);
@@ -351,6 +352,51 @@ test('someone keeps a list, and the family sees it', async ({ page, browser, bro
     await checkScreen(page);
   });
 
+  await test.step('export the list, and import it again with something new', async () => {
+    await noraPage.getByRole('link', { name: 'Import or export' }).click();
+    await expect(noraPage.getByRole('heading', { level: 1, name: 'Import or export' })).toBeVisible();
+    await checkScreen(noraPage);
+    const download = noraPage.waitForEvent('download');
+    await noraPage.getByRole('button', { name: 'Download list' }).click();
+    const file = await (await download).path();
+    const list = JSON.parse(readFileSync(file, 'utf8')) as { gifts: object[] };
+    expect(list.gifts).toMatchObject([{ name: 'Socks', price: 18.5 }, { name: 'Tall mug', link: 'https://shop.example/mug' }]);
+
+    list.gifts.push(
+      { name: 'Big mug', link: 'https://shop.example/mug?size=2', description: 'Holds more' },
+      { name: 'Garden trowel', price: '$12', comment: `Or this: https://shop.example/${'long'.repeat(60)}` },
+    );
+    await noraPage.getByLabel('Or choose a file').setInputFiles({
+      name: 'list.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(list)),
+    });
+    await expect(noraPage.getByRole('heading', { name: 'Review 4 gifts' })).toBeFocused();
+    for (const [name, checked] of [['Socks', false], ['Tall mug', false], ['Big mug', false], ['Garden trowel', true]] as const) {
+      await expect(noraPage.getByRole('checkbox', { name })).toBeChecked({ checked });
+    }
+    await checkScreen(noraPage);
+    await noraPage.getByRole('checkbox', { name: 'Big mug' }).check();
+    await noraPage.getByRole('button', { name: 'Add 2 gifts' }).click();
+    await expect(noraPage.getByRole('heading', { name: '2 gifts added' })).toBeFocused();
+    await checkScreen(noraPage);
+    await noraPage.getByRole('link', { name: 'See your list' }).click();
+    await expect(gifts).toHaveText(['Socks', 'Tall mug', 'Big mug', 'Garden trowel']);
+    await noraPage.getByRole('button', { name: 'Edit Garden trowel' }).click();
+    await expect(noraPage.getByLabel('Price (optional)')).toHaveValue('12.00');
+  });
+
+  await test.step('an archived list can only be exported', async () => {
+    await page.goto('/admin');
+    await page.getByRole('link', { name: party }).click();
+    await page.getByRole('button', { name: 'Archive event' }).click();
+    await expect(page.getByRole('link', { name: party })).toContainText('Archived');
+    await noraPage.reload();
+    await expect(noraPage.getByRole('button', { name: 'Add a gift' })).toHaveCount(0);
+    await noraPage.getByRole('link', { name: 'Export your list' }).click();
+    await expect(noraPage.getByRole('button', { name: 'Download list' })).toBeVisible();
+    await expect(noraPage.getByRole('heading', { name: 'Import gifts' })).toHaveCount(0);
+    await checkScreen(noraPage);
+  });
+
   await noraPage.context().close();
   expect([...problems, ...noraProblems]).toEqual([]);
 });
@@ -378,7 +424,7 @@ test('two people tap at once, one gets the gift, and its owner never finds out',
 
   const listAddress = noraPage.url();
   const eventAddress = listAddress.replace(/\/lists\/.*/, '');
-  const everythingNoraGets = () => everythingSentTo(noraPage, [listAddress, '/', '/shopping', '/account']);
+  const everythingNoraGets = () => everythingSentTo(noraPage, [listAddress, `${eventAddress}/import`, '/', '/shopping', '/account']);
   const before = await everythingNoraGets();
   expect(before[0]).toContain('About the Mug');
 

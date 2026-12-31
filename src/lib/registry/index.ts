@@ -20,6 +20,8 @@ export const registry = {
 
   addItem: (viewerId: string, eventId: string, input: ItemInput) =>
     lists.addItem(getDatabase(), viewerId, eventId, input),
+  addItems: (viewerId: string, eventId: string, inputs: ItemInput[]) =>
+    lists.addItems(getDatabase(), viewerId, eventId, inputs),
   changeItem: (viewerId: string, itemId: string, input: ItemInput) =>
     lists.changeItem(getDatabase(), viewerId, itemId, input),
   removeItem: (viewerId: string, itemId: string) => lists.removeItem(getDatabase(), viewerId, itemId),

@@ -6,7 +6,8 @@ import { ChangeStatus } from '@/components/ChangeStatus';
 import { TextField } from '@/components/TextField';
 import { useProtectedChange } from '@/components/useProtectedChange';
 import { passphraseSchema } from '@/lib/passphrase';
-import { requestBackup, saveFile } from './backupClient';
+import { saveFile, today } from '@/lib/saveFile';
+import { requestBackup } from './backupClient';
 
 export function DownloadBackup() {
   const change = useProtectedChange();
@@ -31,8 +32,7 @@ export function DownloadBackup() {
     void change.run({
       change: () => requestBackup(passphrase),
       onSuccess: ({ file }) => {
-        // The Swedish date format happens to be YYYY-MM-DD.
-        saveFile(file, `gift-registry-${new Date().toLocaleDateString('sv-SE')}.backup`);
+        saveFile(file, `gift-registry-${today()}.backup`);
         setPassphrase('');
         setAgain('');
         setSaved(true);

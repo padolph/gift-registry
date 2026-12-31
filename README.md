@@ -37,7 +37,7 @@ There's no password. Next time, sign in with the same passkey. If your link has 
 ### Keeping your list
 
 1. On **Events**, open an event, then **Your list**.
-2. Tap **Add a gift**. It needs a name and a description. The link, price and comment are optional.
+2. Tap **Add a gift**. Only the name is required. You can also add a description, link, price and comment.
 3. Use the arrows to put your favorites first, or **Edit** to change or remove a gift.
 
 You'll never see whether something has been bought, so it's safe to change your list at any time. If you change or remove a gift that someone already bought, they're told and you aren't.
@@ -46,6 +46,46 @@ You'll never see whether something has been bought, so it's safe to change your 
   <img src="docs/images/your-list.png" width="260" alt="Nora’s own list, with prices and buttons to edit and reorder">
   <img src="docs/images/add-a-gift.png" width="260" alt="The form for adding a gift, with a name, description, link, price and comment">
 </p>
+
+### Importing or exporting your list
+
+You can save your list as a file, or bring gifts in from one. It's handy for reusing last year's list.
+
+1. Open your list, then tap **Import or export**.
+2. To export, tap **Download list** or **Copy list**. It includes every change you've made, but the file isn't encrypted, so be careful who you share it with.
+3. To import, paste an exported list or choose its file, then tap **Review gifts**.
+4. Check what was found. New gifts are ticked. Gifts that are already on your list aren't, and anything that might be a repeat is shown next to the gift it looks like.
+5. Tap **Add** to put the ticked gifts at the end of your list. You can edit them like any others.
+
+Importing only adds gifts. It never changes or removes what's already there, and nothing is saved until you tap **Add**.
+
+<p>
+  <img src="docs/images/import.png" width="260" alt="Reviewing an import, with one possible repeat shown next to the gift it looks like, and two new gifts">
+</p>
+
+<details>
+<summary>The file format, if you'd like to write a list yourself</summary>
+
+It's a JSON file. Each gift needs only a `name`, and a list can have up to 200.
+
+```json
+{
+  "format": "gift-registry-list",
+  "version": 1,
+  "gifts": [
+    {
+      "name": "Stoneware mug",
+      "description": "The big one, in blue or green",
+      "link": "https://shop.example/mug",
+      "price": 32,
+      "comment": "Not the red one"
+    },
+    { "name": "Wool hiking socks" }
+  ]
+}
+```
+
+</details>
 
 ### Buying for others
 
