@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/padolph/gift-registry/compare/v0.6.0...v0.7.0) (2026-12-31)
+
+
+### Features
+
+* import and export gift lists ([#29](https://github.com/padolph/gift-registry/issues/29)) ([9bb07c2](https://github.com/padolph/gift-registry/commit/9bb07c24e84a74a79eb54410dee53078fa5d21f1))
+
 ## [0.6.0](https://github.com/padolph/gift-registry/compare/v0.5.0...v0.6.0) (2026-12-31)
 
 
