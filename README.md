@@ -49,11 +49,11 @@ You'll never see whether something has been bought, so it's safe to change your 
 
 ### Importing or exporting your list
 
-You can save your list as a file, or bring gifts in from one. It's handy for reusing last year's list.
+You can save your list as a file, or bring gifts in from one. It's handy for moving your list to another event, such as when you didn't get everything you hoped for. Export it from the first event, import it into the second, and leave out anything you no longer want.
 
 1. Open your list, then tap **Import or export**.
 2. To export, tap **Download list** or **Copy list**. It includes every change you've made, but the file isn't encrypted, so be careful who you share it with.
-3. To import, paste an exported list or choose its file, then tap **Review gifts**.
+3. To import, paste the list or choose its file, then tap **Review gifts**.
 4. Check what was found. New gifts are ticked. Gifts that are already on your list aren't, and anything that might be a repeat is shown next to the gift it looks like.
 5. Tap **Add** to put the ticked gifts at the end of your list. You can edit them like any others.
 

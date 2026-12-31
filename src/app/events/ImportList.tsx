@@ -44,7 +44,7 @@ export function ImportList({ eventId, listHref, items }: ImportListProps) {
     // A file this size can't be a list, so don't load it.
     const content = file.size > MAX_CHARACTERS * 4 ? null : await file.text().catch(() => null);
     if (content === null) {
-      setError('This file couldn’t be read. Choose a list that was exported from this app.');
+      setError('This file couldn’t be read. Try another one, or paste the list instead.');
       return;
     }
     setText(content);
@@ -66,7 +66,7 @@ export function ImportList({ eventId, listHref, items }: ImportListProps) {
       }}
     >
       <TextAreaField
-        label="Exported list"
+        label="List to import"
         rows={5}
         spellCheck={false}
         autoCapitalize="off"

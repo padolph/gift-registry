@@ -74,7 +74,7 @@ test('take the pictures', async ({ browser }) => {
 
   await openList(nora, holiday, 'Your list');
   await nora.getByRole('link', { name: 'Import or export' }).click();
-  await nora.getByLabel('Exported list').fill(JSON.stringify([
+  await nora.getByLabel('List to import').fill(JSON.stringify([
     { name: 'Large stoneware mug', description: 'Any color but red', link: 'https://shop.example/mug?size=large' },
     { name: 'Garden trowel', description: 'With a wooden handle', price: 14 },
     { name: 'Puzzle', description: '1000 pieces, a map or a garden', link: 'https://games.example/puzzle', price: 19 },

@@ -38,8 +38,8 @@ export default async function ImportPage({ params }: ImportPageProps) {
               Import gifts
             </h2>
             <p className="text-muted pt-1 pb-4">
-              Add gifts from a list that was exported from this app. You’ll see them all first, and nothing already on
-              your list changes.
+              Bring in gifts from a list file, such as your list from another event. You’ll see them all first, and
+              nothing already on your list changes.
             </p>
             <ImportList eventId={event.id} listHref={listHref} items={items} />
           </section>
@@ -49,7 +49,7 @@ export default async function ImportPage({ params }: ImportPageProps) {
             Export your list
           </h2>
           <p className="text-muted pt-1 pb-4">
-            Keep a copy, or import it into another event. It has only what you typed, but it isn’t encrypted, so anyone
+            Keep a copy, or import it into another event to move your list there. It has only what you typed, but it isn’t encrypted, so anyone
             who gets the file can read it.
           </p>
           <ExportList items={items} />

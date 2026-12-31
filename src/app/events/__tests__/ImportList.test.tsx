@@ -22,7 +22,7 @@ const gifts = [
 ];
 const text = JSON.stringify({ format: 'gift-registry-list', version: 1, gifts });
 
-const box = () => screen.getByLabelText('Exported list');
+const box = () => screen.getByLabelText('List to import');
 const tick = (name: string) => screen.getByRole('checkbox', { name });
 
 async function review(pasted = text) {
