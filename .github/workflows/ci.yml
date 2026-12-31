@@ -49,7 +49,16 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
+      # Installing the browsers here takes about 150 packages from Ubuntu's servers, which
+      # are sometimes so slow that the job times out. This image already has everything.
+      # It must have the same version as the test runner, so the tag comes from there.
+      - name: Start the test browsers
+        run: |
+          version="$(node --print "require('@playwright/test/package.json').version")"
+          docker run --detach --name test-browsers --init --ipc host --network host --user pwuser \
+            --volume "$PWD/node_modules:/tests/node_modules:ro" --workdir /tests \
+            "mcr.microsoft.com/playwright:v$version" \
+            node node_modules/playwright/cli.js run-server --host 127.0.0.1 --port 3200
       - name: Show what already uses the web ports
         run: sudo ss -ltnp 'sport = :80 or sport = :443'
       - name: Build and start the app
@@ -84,6 +93,7 @@ jobs:
       - run: npm run test:e2e
         env:
           BASE_URL: https://localhost
+          PW_TEST_CONNECT_WS_ENDPOINT: ws://127.0.0.1:3200/
       # Last, because it replaces the setup that the other tests use. There is no
       # real tunnel here, so a container on the tunnel's network acts as cloudflared.
       - name: Check the Cloudflare Tunnel setup
@@ -98,7 +108,9 @@ jobs:
           docker compose run --rm --no-deps cloudflared version
       - name: Show container logs
         if: failure()
-        run: docker compose logs --no-color
+        run: |
+          docker compose logs --no-color
+          docker logs test-browsers
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
