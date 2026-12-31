@@ -356,6 +356,9 @@ test('someone keeps a list, and the family sees it', async ({ page, browser, bro
     await noraPage.getByRole('link', { name: 'Import or export' }).click();
     await expect(noraPage.getByRole('heading', { level: 1, name: 'Import or export' })).toBeVisible();
     await checkScreen(noraPage);
+    await noraPage.getByText('If links go missing').click();
+    await expect(noraPage.getByText('Markdown (.md)')).toBeVisible();
+    await checkScreen(noraPage);
     const download = noraPage.waitForEvent('download');
     await noraPage.getByRole('button', { name: 'Download list' }).click();
     const file = await (await download).path();
