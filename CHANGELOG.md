@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/padolph/gift-registry/compare/v0.4.0...v0.4.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* say "List" when an event has only one ([#22](https://github.com/padolph/gift-registry/issues/22)) ([0f18a6b](https://github.com/padolph/gift-registry/commit/0f18a6bfe18d1f6faea24796f0ca9aa50a6b2742))
+
 ## [0.4.0](https://github.com/padolph/gift-registry/compare/v0.3.0...v0.4.0) (2026-12-30)
 
 
